@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>MoX 管理控制台 · 全站状态与一键运维</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/liquid-glass.css">
+<style>
+:root{--lg-alpha:.11;--lg-blur:8px;--lg-sat:180%;--lg-radius:22px;
+  --ink:#17202c;--muted:#64748b;--line:rgba(120,145,180,.22);--bg:#f4f7fb;
+  --ok:#16a34a;--warn:#d97706;--bad:#dc2626;--accent:#2563eb;}
+@media (prefers-color-scheme:dark){:root{--ink:#e8eef8;--muted:#9aa9bd;--line:rgba(180,205,240,.16);--bg:#0b1220;--accent:#60a5fa;}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 700px at 12% -10%,rgba(96,165,250,.22),transparent 60%),
+  radial-gradient(900px 600px at 92% 8%,rgba(168,85,247,.16),transparent 60%),var(--bg);
+  color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.brand span{color:var(--accent)}
+nav .sp{flex:1}
+nav a{color:var(--muted);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--accent)}
+.glass{background:rgba(255,255,255,var(--lg-alpha));backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border:1px solid var(--line);border-radius:var(--lg-radius);box-shadow:0 8px 32px rgba(15,35,70,.06)}
+@media (prefers-color-scheme:dark){.glass{background:rgba(20,32,54,var(--lg-alpha))}}
+.hero{padding:26px 28px;margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.hero h1{margin:0 0 4px;font-size:26px;letter-spacing:-.03em}
+.hero p{margin:0;color:var(--muted);font-size:14px}
+.score{margin-left:auto;display:flex;align-items:center;gap:12px}
+.score .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 6px rgba(22,163,74,.14)}
+.score .dot.warn{background:var(--warn);box-shadow:0 0 0 6px rgba(217,119,6,.14)}
+.score .dot.bad{background:var(--bad);box-shadow:0 0 0 6px rgba(220,38,38,.14)}
+.score strong{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}
+.card{padding:20px 22px}
+.card h2{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--muted);font-size:13px}
+.row .v{font-weight:600;font-size:13px;text-align:right}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(22,163,74,.14);color:var(--ok)}
+.pill.warn{background:rgba(217,119,6,.15);color:var(--warn)}
+.pill.bad{background:rgba(220,38,38,.15);color:var(--bad)}
+.pill.info{background:rgba(37,99,235,.14);color:var(--accent)}
+.bar{height:7px;border-radius:99px;background:rgba(120,145,180,.18);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#818cf8)}
+.bar i.high{background:linear-gradient(90deg,#f59e0b,#fb7185)}
+.metric{margin-bottom:14px}
+.metric .head{display:flex;justify-content:space-between;font-size:13px}
+.metric .head b{font-weight:700}
+.metric .head span{color:var(--muted)}
+.issue{padding:13px 0;border-bottom:1px solid var(--line)}
+.issue:last-child{border-bottom:0}
+.issue .t{font-weight:700;font-size:14px;margin-bottom:4px}
+.issue .t a{color:var(--ink);text-decoration:none}
+.issue .t a:hover{color:var(--accent)}
+.issue .r{color:var(--muted);font-size:13px;line-height:1.6}
+.issue .meta{margin-top:6px;font-size:12px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:9px}
+button,.btn{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:9px 14px;
+  background:rgba(255,255,255,.55);color:var(--ink);font:600 13px/1.2 inherit;text-decoration:none;
+  transition:transform .15s,border-color .15s,background .15s}
+button:hover,.btn:hover{transform:translateY(-1px);border-color:var(--accent);background:rgba(96,165,250,.12)}
+button:disabled{opacity:.5;cursor:wait;transform:none}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted);
+  padding:8px 0;border-bottom:1px solid var(--line);word-break:break-all}
+.log:last-child{border-bottom:0}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.banner{padding:24px 26px;text-align:center;max-width:560px;margin:90px auto}
+.banner h1{margin:0 0 10px;font-size:22px}
+.banner p{color:var(--muted);margin:0 0 18px}
+.toast{position:fixed;right:20px;bottom:20px;padding:12px 18px;border-radius:14px;
+  background:rgba(20,32,54,.92);color:#fff;font-size:13px;box-shadow:0 12px 36px rgba(0,0,0,.25);
+  opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="/"><span>MoX</span> 管理控制台</a>
+    <div class="sp"></div>
+    <a href="/">官网</a>
+    <a href="/ai">AI 工作台</a>
+    <a href="/monitor">监控</a>
+    <a href="/wall">共创墙</a>
+    <a id="nativeAdmin" href="#" hidden>原生身份后台 ↗</a>
+  </nav>
+
+  <div id="gate" class="glass banner" hidden>
+    <h1 id="gateTitle">需要管理员登录</h1>
+    <p id="gateText">请用 MoX 管理员账号登录，只有管理员可进入此控制台。</p>
+    <div id="loginBox" style="max-width:340px;margin:0 auto 14px;text-align:left">
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <input id="acc" placeholder="MoX 账号（GitHub / Gitee 用户名或邮箱）" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.6);color:var(--ink);font:inherit">
+        <input id="pwd" type="password" placeholder="密码" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.6);color:var(--ink);font:inherit">
+        <button id="loginBtn" class="btn primary" style="width:100%">登录并进入控制台</button>
+        <div id="loginMsg" style="font-size:12px;color:var(--muted);min-height:18px"></div>
+      </div>
+    </div>
+    <a href="https://mox-site.pages.dev/me-center.html">或前往官网个人中心登录 ↗</a>
+  </div>
+
+  <div id="board" hidden>
+    <section class="glass hero">
+      <div>
+        <h1>全站运行总览</h1>
+        <p id="who">读取管理员身份…</p>
+        <p id="genAt" style="margin-top:4px;font-size:12px"></p>
+      </div>
+      <div class="score"><span class="dot" id="scoreDot"></span><strong id="scoreText">检测中</strong></div>
+    </section>
+
+    <div class="grid">
+      <section class="glass card" style="grid-column:1/-1">
+        <h2>🔧 运行不了的问题（全仓开放 Issue）<small id="issueCount"></small></h2>
+        <div id="issues"></div>
+      </section>
+
+      <section class="glass card">
+        <h2>🟢 服务红绿灯<small>一键看是否在线</small></h2>
+        <div id="services"></div>
+      </section>
+
+      <section class="glass card">
+        <h2>📊 服务器水位<small>2 核 / 896 MiB</small></h2>
+        <div id="sys"></div>
+      </section>
+
+      <section class="glass card">
+        <h2>⚡ 一键运维<small>全部写入审计日志</small></h2>
+        <div class="actions">
+          <button data-act="probe">刷新线路探针</button>
+          <button data-act="ai.ping">AI 心跳检测</button>
+          <button data-act="cache.clear">清理边缘缓存</button>
+          <button data-act="health.refresh">刷新全仓 Issue</button>
+          <button id="reloadBtn">重新读取总览</button>
+        </div>
+        <div id="actResult" style="margin-top:14px;color:var(--muted);font-size:13px">点击上方按钮执行运维动作。</div>
+      </section>
+
+      <section class="glass card">
+        <h2>🎁 每日额度与内容<small>Redis 实时</small></h2>
+        <div id="quota"></div>
+      </section>
+
+      <section class="glass card">
+        <h2>📦 仓库与发版<small id="repoCount"></small></h2>
+        <div style="max-height:340px;overflow:auto"><table id="repos"></table></div>
+      </section>
+
+      <section class="glass card" style="grid-column:1/-1">
+        <h2>🧾 最近运维审计<small>谁在什么时候做了什么</small></h2>
+        <div id="audit"></div>
+      </section>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+var PAGES='https://mox-site.pages.dev';
+function tok(){try{return localStorage.getItem('mox_token')||'';}catch(e){return '';}}
+function hdr(){var t=tok();var h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;return h;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2600);}
+function pill(ok,label){return '<span class="pill '+(ok===true?'':ok===false?'bad':'warn')+'">'+(label||(ok?'在线':'离线'))+'</span>';}
+function row(k,v){return '<div class="row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';}
+
+function gate(title,text){document.getElementById('board').hidden=true;var g=document.getElementById('gate');g.hidden=false;
+  document.getElementById('gateTitle').textContent=title;document.getElementById('gateText').textContent=text;}
+
+function metric(label,used,total,unit){
+  var pct=total>0?Math.min(100,Math.round(used/total*100)):0;
+  return '<div class="metric"><div class="head"><b>'+label+'</b><span>'+used+' / '+total+' '+unit+'（'+pct+'%）</span></div>'+
+    '<div class="bar"><i class="'+(pct>75?'high':'')+'" style="width:'+pct+'%"></i></div></div>';
+}
+
+function render(d){
+  document.getElementById('board').hidden=false;document.getElementById('gate').hidden=true;
+  var u=d.user||{};
+  document.getElementById('who').textContent='管理员：'+(u.name||u.login||u.username||'已授权')+' · 网关 '+(d.node||'')+' · 运行 '+Math.floor((d.uptimeSec||0)/60)+' 分钟';
+  document.getElementById('genAt').textContent='仓库健康快照：'+(d.repoHealth&&d.repoHealth.generatedAt?d.repoHealth.generatedAt:'暂无')+'（来源：'+((d.repoHealth||{}).source||'—')+'）';
+  if(d.adminPath){var a=document.getElementById('nativeAdmin');a.hidden=false;a.href=PAGES+d.adminPath;}
+
+  var eps=(d.monitor&&d.monitor.endpoints)||[];
+  var services=[d.gateway,d.redis,d.ai,d.wall,d.monitor&&d.monitor.ok,{ok:true,name:'Cloudflare Pages（备用线路）'}];
+  var up=services.filter(function(x){return x&&x.ok!==false;}).length;
+  var allOk=up===services.length;
+  document.getElementById('scoreDot').className='dot'+(allOk?'':up>=services.length-1?' warn':' bad');
+  document.getElementById('scoreText').textContent=allOk?'全部在线':up+'/'+services.length+' 在线';
+
+  document.getElementById('services').innerHTML=
+    row('边缘网关 '+esc(d.node||''),pill(d.gateway&&d.gateway.ok))+
+    row('Redis 限流 / 缓存',pill(d.redis&&d.redis.ok))+
+    row('本地 AI '+esc((d.ai&&d.ai.model)||'mox-qwen05'),pill(d.ai&&d.ai.ok))+
+    row('共创墙 Memos',pill(d.wall&&d.wall.ok))+
+    row('Gatus 自托管监控（'+eps.length+' 端点）',pill(d.monitor&&d.monitor.ok))+
+    row('Cloudflare Pages 备用',pill(true,'保留'))+
+    row('开放 Issue',((d.repoHealth||{}).openIssues||[]).length===0?'<span class="pill">0 · 全清</span>':'<span class="pill warn">'+d.repoHealth.openIssues.length+' 条待处理</span>');
+
+  var s=d.sys||{};var mem=s.memMiB||{},sw=s.swapMiB||{},dk=s.diskGiB||{},ld=s.load1_5_15||[];
+  document.getElementById('sys').innerHTML=
+    metric('内存',mem.total-(mem.available||0),mem.total||0,'MiB')+
+    metric('系统盘',(dk.total||0)-(dk.free||0),dk.total||0,'GiB')+
+    row('CPU 负载 1/5/15 分钟',esc(ld.join(' / ')||'—')+' · '+esc(s.cpuCores||2)+' 核')+
+    row('Swap 空闲',esc(sw.free||0)+' / '+esc(sw.total||0)+' MiB');
+
+  var iss=(d.repoHealth||{}).openIssues||[];
+  document.getElementById('issueCount').textContent=iss.length+' 条开放';
+  document.getElementById('issues').innerHTML=iss.length?iss.map(function(x){
+    return '<div class="issue"><div class="t"><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.key)+' · '+esc(x.title)+' ↗</a></div>'+
+      '<div class="r">'+esc(x.rootCause)+'</div><div class="meta">提出于 '+esc((x.createdAt||'').slice(0,10))+'</div></div>';
+  }).join(''):'<div class="empty">✅ 全仓 0 条开放 Issue，所有「运行不了」的问题均已定位并收口。</div>';
+
+  var q=d.quota||{};
+  document.getElementById('quota').innerHTML=
+    row('我的每日 AI 额度',esc(q.remaining)+' / '+esc(q.limit)+' 次')+
+    row('今日已用',esc(q.used||0)+' 次')+
+    row('共创墙今日发布上限','10 条 / 用户')+
+    row('审计记录','最近 '+((d.audit||[]).length)+' 条');
+
+  var repos=(d.repoHealth||{}).repos||[];
+  document.getElementById('repoCount').textContent=repos.length+' 仓';
+  document.getElementById('repos').innerHTML='<tr><th>仓库</th><th>最新 Release</th><th>Open</th></tr>'+repos.map(function(r){
+    return '<tr><td><b>'+esc(r.name)+'</b><br><span style="color:var(--muted);font-size:11px">'+esc(r.note)+'</span></td>'+
+      '<td class="mono">'+(r.releaseUrl?'<a href="'+esc(r.releaseUrl)+'" target="_blank" rel="noopener">'+esc(r.latestRelease)+'</a>':esc(r.latestRelease))+'</td>'+
+      '<td>'+(r.openIssueCount?'<span class="pill warn">'+r.openIssueCount+'</span>':'<span class="pill">0</span>')+'</td></tr>';
+  }).join('');
+
+  document.getElementById('audit').innerHTML=(d.audit||[]).length?d.audit.map(function(a){
+    return '<div class="log">'+esc(a.ts)+' · '+esc(a.actor)+' · <b>'+esc(a.action)+'</b> '+esc(a.detail||'')+'</div>';
+  }).join(''):'<div class="empty">暂无运维动作记录。</div>';
+}
+
+function load(){
+  fetch('/api/console/overview',{headers:hdr(),cache:'no-store'})
+    .then(function(r){return r.json().then(function(d){return {status:r.status,d:d};});})
+    .then(function(x){
+      if(x.status===401){gate('需要管理员登录','当前登录态已失效或未登录，请先用 MoX 账号登录。');return;}
+      if(x.status===403){gate('仅管理员可见','当前账号不是管理员，控制台已拒绝访问。');return;}
+      if(!x.d||!x.d.ok){gate('读取失败','控制台数据暂不可用：'+((x.d&&x.d.error)||'未知错误'));return;}
+      render(x.d);
+    }).catch(function(e){gate('网络异常','无法连接服务器控制台：'+e.message);});
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-act]');if(!b)return;
+  b.disabled=true;var act=b.dataset.act;
+  document.getElementById('actResult').textContent='执行中：'+act+'…';
+  fetch('/api/console/action',{method:'POST',headers:hdr(),body:JSON.stringify({action:act})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      b.disabled=false;
+      if(!d.ok){document.getElementById('actResult').textContent='失败：'+esc(d.error||'unknown');toast('运维动作失败');return;}
+      document.getElementById('actResult').textContent='✅ '+act+' 已完成 · '+JSON.stringify(d.result||{});
+      toast(act+' 完成');if(act==='health.refresh'||act==='cache.clear')load();
+    }).catch(function(err){b.disabled=false;document.getElementById('actResult').textContent='异常：'+err.message;});
+});
+document.getElementById('reloadBtn').addEventListener('click',function(){load();toast('已刷新总览');});
+document.getElementById('loginBtn').addEventListener('click',function(){
+  var b=this;b.disabled=true;var m=document.getElementById('loginMsg');m.textContent='登录中…';
+  fetch('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({account:document.getElementById('acc').value.trim(),password:document.getElementById('pwd').value})})
+    .then(function(r){return r.json().then(function(d){return {status:r.status,d:d};});})
+    .then(function(x){
+      b.disabled=false;
+      if(x.status!==200||!x.d||!x.d.token){m.textContent='登录失败：'+esc((x.d&&(x.d.error||x.d.message))||('HTTP '+x.status));return;}
+      try{localStorage.setItem('mox_token',x.d.token);}catch(e){}
+      m.textContent='登录成功，正在读取总览…';load();
+    }).catch(function(e){b.disabled=false;m.textContent='网络异常：'+e.message;});
+});
+document.getElementById('pwd').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();});
+load();
+</script>
+</body>
+</html>

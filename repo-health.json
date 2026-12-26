@@ -1,0 +1,344 @@
+{
+  "generatedAt": "2026-12-26T12:24:55.943473+00:00",
+  "source": "GitHub API (codecloud-dev)",
+  "repos": [
+    {
+      "name": "moxsh-terminal",
+      "note": "旗舰终端 APK，自研 Bootstrap + MFP 插件总线",
+      "openIssueCount": 1,
+      "latestRelease": "v1.3.0.0100",
+      "releaseUrl": "https://github.com/codecloud-dev/moxsh-terminal/releases/tag/v1.3.0.0100",
+      "recentCi": [
+        {
+          "name": "secret-scan",
+          "conclusion": "success",
+          "id": 51947300231
+        },
+        {
+          "name": "Build moxsh APK",
+          "conclusion": "failure",
+          "id": 51947300164
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "",
+          "id": 51947300127
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908337553
+        }
+      ]
+    },
+    {
+      "name": "moxsh-proot",
+      "note": "副旗舰 PROOT 容器与 X11 显示",
+      "openIssueCount": 0,
+      "latestRelease": "v0.10.4.0100",
+      "releaseUrl": "https://github.com/codecloud-dev/moxsh-proot/releases/tag/v0.10.4.0100",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908241667
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51832136779
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51740415945
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51648611165
+        }
+      ]
+    },
+    {
+      "name": "moxsh-plugins",
+      "note": "MFP 插件协议与官方插件市场",
+      "openIssueCount": 0,
+      "latestRelease": "v1.4.0.0100",
+      "releaseUrl": "https://github.com/codecloud-dev/moxsh-plugins/releases/tag/v1.4.0.0100",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51906450780
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51861016793
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51795814059
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51737843530
+        }
+      ]
+    },
+    {
+      "name": "Fenestra",
+      "note": "浏览器与桌面壳（Tauri）",
+      "openIssueCount": 0,
+      "latestRelease": "v0.3.2.0100",
+      "releaseUrl": "https://github.com/codecloud-dev/Fenestra/releases/tag/v0.3.2.0100",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51906978763
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51861212819
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51796400169
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51738544098
+        }
+      ]
+    },
+    {
+      "name": "mox-llm-studio",
+      "note": "纯 Rust 自研推理内核，CPU+GPU 异构",
+      "openIssueCount": 0,
+      "latestRelease": "v0.4.0.0100",
+      "releaseUrl": "https://github.com/codecloud-dev/mox-llm-studio/releases/tag/v0.4.0.0100",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908159998
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51832103723
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51740269054
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51648526892
+        }
+      ]
+    },
+    {
+      "name": "agent-core",
+      "note": "Agent 分级自主护栏与审计",
+      "openIssueCount": 0,
+      "latestRelease": "v1.3.3.0001",
+      "releaseUrl": "https://github.com/codecloud-dev/agent-core/releases/tag/v1.3.3.0001",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51907547766
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51831824763
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51739236208
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51683118168
+        }
+      ]
+    },
+    {
+      "name": "moxwebgpu",
+      "note": "WebGPU 计算框架",
+      "openIssueCount": 0,
+      "latestRelease": "v1.3.3.0001",
+      "releaseUrl": "https://github.com/codecloud-dev/moxwebgpu/releases/tag/v1.3.3.0001",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908400489
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51832233070
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51740712786
+        },
+        {
+          "name": "Scheduled Release",
+          "conclusion": "success",
+          "id": 51665530538
+        }
+      ]
+    },
+    {
+      "name": "mox-id",
+      "note": "统一身份、登录与隐藏管理后台",
+      "openIssueCount": 0,
+      "latestRelease": "v0.1.6.0001",
+      "releaseUrl": "https://github.com/codecloud-dev/mox-id/releases/tag/v0.1.6.0001",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51907668153
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51831894151
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51739459152
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51648106345
+        }
+      ]
+    },
+    {
+      "name": "pdf-lib-plus",
+      "note": "PDF 解析增强库",
+      "openIssueCount": 0,
+      "latestRelease": "v1.21.1.0001",
+      "releaseUrl": "https://github.com/codecloud-dev/pdf-lib-plus/releases/tag/v1.21.1.0001",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908141336
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51832058511
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51740157319
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51648483279
+        }
+      ]
+    },
+    {
+      "name": "moxsh-suite",
+      "note": "全仓兼容矩阵与版本总表",
+      "openIssueCount": 0,
+      "latestRelease": "v1.0.1.0001",
+      "releaseUrl": "https://github.com/codecloud-dev/moxsh-suite/releases/tag/v1.0.1.0001",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51938840222
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51883812483
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51849957035
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51809827115
+        }
+      ]
+    },
+    {
+      "name": "mox-site",
+      "note": "官网静态站与 CF Pages 边缘函数",
+      "openIssueCount": 0,
+      "latestRelease": "（无 Release）",
+      "releaseUrl": "",
+      "recentCi": [
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51908106225
+        },
+        {
+          "name": "Deploy to Cloudflare Pages",
+          "conclusion": "success",
+          "id": 51904753042
+        },
+        {
+          "name": "secret-scan",
+          "conclusion": "success",
+          "id": 51899708836
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51899708825
+        }
+      ]
+    },
+    {
+      "name": "mox-edge",
+      "note": "自有服务器边缘网关（堡垒机主力）",
+      "openIssueCount": 0,
+      "latestRelease": "（无 Release）",
+      "releaseUrl": "",
+      "recentCi": []
+    }
+  ],
+  "openIssues": [
+    {
+      "key": "moxsh-terminal#124",
+      "repo": "moxsh-terminal",
+      "number": 124,
+      "title": "CI 构建失败 a748de7 · run 51947300164",
+      "url": "https://github.com/codecloud-dev/moxsh-terminal/issues/124",
+      "createdAt": "2026-12-26T12:24:40Z",
+      "rootCause": "尚未归档根因说明，需人工核对 Actions / 复现日志。"
+    }
+  ]
+}

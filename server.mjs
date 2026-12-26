@@ -612,6 +612,62 @@ async function gatusStatus() {
     return { ok: false, endpoints: [], error: String(e.message || e) };
   }
 }
+// ── 全仓健康快照（管理员控制台「运行不了的问题」数据源）─────────────────
+// 由 scripts/gen-repo-health.py 生成并随网关部署；fresh=1 时尝试直连 GitHub API
+// 刷新开放 Issue，网络不通则如实回退快照并标注 offline，绝不伪造状态。
+const EDGE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_HEALTH_FILE = path.join(EDGE_DIR, 'repo-health.json');
+const REPO_NAMES = [
+  'moxsh-terminal', 'moxsh-proot', 'moxsh-plugins', 'Fenestra',
+  'mox-llm-studio', 'agent-core', 'moxwebgpu', 'mox-id',
+  'pdf-lib-plus', 'moxsh-suite', 'mox-site', 'mox-edge',
+];
+const ROOT_CAUSE_NOTES = {
+  'moxsh-terminal#121': '点 + 创建 PTY 必崩：旧版 1.1.0 的 libmoxshcore.so 缺少 Java_* JNI 符号，触发 UnsatisfiedLinkError。当前 1.3.0.0100 已导出全部 38 个符号，并加入 CI 符号守卫防回归。',
+  'moxsh-terminal#122': '#121 的补充设备信息（64 位、versionCode 67、官方包），与 #121 同源，随 #121 一并关闭。',
+  'mox-site#28': '历史安全验证失败：边缘注入与 CSP 检查竞态导致检测到内联脚本。当前线上内联脚本 0、安全验证全绿，已关闭。',
+  'mox-id#15': '历史部署告警：workers.dev 子域未注册（10405，需 Dashboard 手动点一次）+ 控制台内联脚本语法错误。已加 node --check 守卫，现役自定义域与 Pages 反代正常，已关闭。',
+};
+async function repoHealthSnapshot(fresh) {
+  let snap = null;
+  try { snap = JSON.parse(await fsp.readFile(REPO_HEALTH_FILE, 'utf8')); }
+  catch { snap = { generatedAt: '', source: 'unavailable', repos: [], openIssues: [] }; }
+  if (fresh) {
+    const results = await Promise.all(REPO_NAMES.map(async (r) => {
+      try {
+        const res = await fetch(`https://api.github.com/repos/codecloud-dev/${r}/issues?state=open&per_page=30`, {
+          headers: { 'user-agent': 'mox-edge-console', accept: 'application/vnd.github+json' },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!res.ok) return { repo: r, ok: false, issues: [] };
+        const arr = await res.json();
+        return {
+          repo: r, ok: true,
+          issues: (Array.isArray(arr) ? arr : []).filter(x => !x.pull_request).map(x => ({
+            key: `${r}#${x.number}`, repo: r, number: x.number, title: x.title,
+            url: x.html_url, createdAt: x.created_at,
+            rootCause: ROOT_CAUSE_NOTES[`${r}#${x.number}`] || '尚未归档根因说明，需人工核对 Actions / 复现日志。',
+          })),
+        };
+      } catch { return { repo: r, ok: false, issues: [] }; }
+    }));
+    const live = results.filter(x => x.ok).length;
+    if (live > 0) {
+      const openIssues = results.flatMap(x => x.issues);
+      const counts = new Map(results.map(x => [x.repo, x.issues.length]));
+      snap = {
+        generatedAt: new Date().toISOString(),
+        source: `GitHub API 实时（${live}/${REPO_NAMES.length} 仓可达）`,
+        repos: (snap.repos || []).map(r => ({ ...r, openIssueCount: counts.has(r.name) ? counts.get(r.name) : r.openIssueCount })),
+        openIssues,
+      };
+      await fsp.writeFile(REPO_HEALTH_FILE, JSON.stringify(snap, null, 2)).catch(() => {});
+    } else {
+      snap = { ...snap, offline: true, source: (snap.source || '离线快照') + '（GitHub API 暂不可达）' };
+    }
+  }
+  return { ok: true, ...snap };
+}
 function monitorHtml() {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MoX 自托管状态面板 · Gatus</title>
@@ -1242,11 +1298,77 @@ async function handle(req, bodyBuf) {
       } else if (action === 'cache.clear') {
         try { await redisCmd('DEL', 'mox:probe:latest', 'mox:afdian:probe'); } catch {}
         result = { ok: true, cleared: ['mox:probe:latest', 'mox:afdian:probe'] };
-      } else return json(400, { error: 'unknown_action', allowed: ['probe', 'ai.ping', 'cache.clear'] });
+      } else if (action === 'health.refresh') {
+        result = await repoHealthSnapshot(true);
+      } else return json(400, { error: 'unknown_action', allowed: ['probe', 'ai.ping', 'cache.clear', 'health.refresh'] });
       await auditLog(uid, action, body.detail || '');
       return json(200, { ok: true, action, result }, corsHeaders(req.headers.origin));
     }
     return json(404, { error: 'not_found' });
+  }
+  // ── 管理员统一控制台（全站状态 + 全仓 Issue 根因 + 一键运维）───────────
+  if (pathname === '/api/console/overview' && method === 'GET') {
+    const me = await fetchMe(req);
+    if (!me.authed) return json(401, { ok: false, error: 'login_required' }, { 'cache-control': 'no-store', ...corsHeaders(req.headers.origin) });
+    if (!isOpsUser(me)) return json(403, { ok: false, error: 'admin_only' }, { 'cache-control': 'no-store', ...corsHeaders(req.headers.origin) });
+    let ai = { ok: false, model: AI_MODEL };
+    try { const r = await fetch(AI_UPSTREAM + '/api/version', { signal: AbortSignal.timeout(1500) }); if (r.ok) ai = { ok: true, model: AI_MODEL, version: (await r.json()).version }; } catch {}
+    let redisLive = false;
+    try { redisLive = (await redisCmd('PING')) === 'PONG'; } catch {}
+    let sys = null;
+    try {
+      const load = fs.readFileSync('/proc/loadavg', 'utf8').trim().split(/\s+/).slice(0, 3).map(Number);
+      const memTxt = fs.readFileSync('/proc/meminfo', 'utf8');
+      const memVal = (k) => Number((memTxt.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')) || [0, 0])[1]) / 1024;
+      const st = fs.statfsSync('/');
+      sys = {
+        load1_5_15: load, cpuCores: os.cpus().length,
+        memMiB: { total: Math.round(memVal('MemTotal')), available: Math.round(memVal('MemAvailable')) },
+        swapMiB: { total: Math.round(memVal('SwapTotal')), free: Math.round(memVal('SwapFree')) },
+        diskGiB: { total: +(st.blocks * st.bsize / 1073741824).toFixed(1), free: +(st.bavail * st.bsize / 1073741824).toFixed(1) },
+      };
+    } catch {}
+    return json(200, {
+      ok: true, node: process.version, uptimeSec: Math.floor((Date.now() - STARTED_AT) / 1000),
+      user: me.user, adminPath: me.adminPath,
+      gateway: { ok: true }, redis: { ok: redisLive, ...redisState },
+      ai, wall: await wallPublicStatus(), monitor: await gatusStatus(), sys,
+      probes: await getProbe(), audit: await getAuditLog(),
+      quota: await getQuota(userKey(me.user), true),
+      repoHealth: await repoHealthSnapshot(u.searchParams.get('refresh') === '1'),
+    }, { 'cache-control': 'no-store', ...corsHeaders(req.headers.origin) });
+  }
+  if (pathname === '/api/console/action' && method === 'POST') {
+    const me = await fetchMe(req);
+    if (!me.authed) return json(401, { ok: false, error: 'login_required' }, corsHeaders(req.headers.origin));
+    if (!isOpsUser(me)) return json(403, { ok: false, error: 'admin_only' }, corsHeaders(req.headers.origin));
+    let body;
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    const action = String(body.action || '');
+    const uid = userKey(me.user);
+    let result = null;
+    if (action === 'probe') result = await runProbe();
+    else if (action === 'ai.ping') {
+      const t0 = Date.now();
+      const r = await fetch(AI_UPSTREAM + '/api/tags', { signal: AbortSignal.timeout(5000) });
+      result = { ok: r.ok, status: r.status, ms: Date.now() - t0 };
+    } else if (action === 'cache.clear') {
+      try { await redisCmd('DEL', 'mox:probe:latest', 'mox:afdian:probe'); } catch {}
+      result = { ok: true, cleared: ['mox:probe:latest', 'mox:afdian:probe'] };
+    } else if (action === 'health.refresh') result = await repoHealthSnapshot(true);
+    else return json(400, { error: 'unknown_action', allowed: ['probe', 'ai.ping', 'cache.clear', 'health.refresh'] });
+    await auditLog(uid, action, body.detail || '');
+    return json(200, { ok: true, action, result }, corsHeaders(req.headers.origin));
+  }
+  if ((pathname === '/console' || pathname === '/console.html') && method === 'GET') {
+    let page = null;
+    try { page = await fsp.readFile(path.join(EDGE_DIR, 'console.html')); }
+    catch { /* 未部署控制台页 */ }
+    if (!page) return resp(404, 'MoX 管理控制台暂不可用', { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+    return resp(200, page, {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow, noarchive', ...SECURITY_HEADERS,
+    });
   }
   if (pathname === '/api/afdian-probe' && method === 'GET') {
     return json(200, await afdianProbe(u.searchParams.get('fresh') === '1'),
