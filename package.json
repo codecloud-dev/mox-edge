@@ -1,0 +1,10 @@
+{
+  "name": "mox-edge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MoX 官网服务器侧边缘网关（等价迁移 Cloudflare Pages Functions）",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

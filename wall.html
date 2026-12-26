@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MoX 共创墙 · 登录即享每日免费发布</title>
+<style>
+:root{
+  --bg:#fbfbfd;--text:#1d1d1f;--dim:rgba(0,0,0,.56);--faint:rgba(0,0,0,.38);
+  --stroke:rgba(0,0,0,.08);--stroke-hi:rgba(0,0,0,.14);
+  --glass:rgba(255,255,255,.72);--glass-2:rgba(255,255,255,.88);
+  --a:#0bb89e;--b:#5b6cff;--grad:linear-gradient(120deg,#0bb89e,#5b6cff);
+  --shadow:0 10px 30px -14px rgba(20,24,60,.28);--r:22px;--blur:8px;
+  --ok:#0bb89e;--err:#e5484d;--warn:#e8912a;--mx:50%;--my:0%;
+}
+html[data-theme="dark"]{
+  --bg:#0d1017;--text:#eef1f8;--dim:rgba(238,241,248,.62);--faint:rgba(238,241,248,.40);
+  --stroke:rgba(255,255,255,.10);--stroke-hi:rgba(255,255,255,.18);
+  --glass:rgba(24,27,38,.64);--glass-2:rgba(30,34,48,.84);
+  --shadow:0 10px 30px -14px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(48rem 40rem at 8% -8%,rgba(11,184,158,.09),transparent 55%),
+             radial-gradient(46rem 40rem at 102% 4%,rgba(91,108,255,.10),transparent 55%),
+             radial-gradient(44rem 44rem at 50% 112%,rgba(91,108,255,.05),transparent 55%)}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+.glass{position:relative;background:var(--glass);backdrop-filter:saturate(180%) blur(var(--blur));-webkit-backdrop-filter:saturate(180%) blur(var(--blur));border:1px solid var(--stroke);box-shadow:var(--shadow);--rim:rgba(255,255,255,.85)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 34%);opacity:.65}
+html[data-theme="dark"] .glass::before{background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 34%)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(22rem 22rem at var(--mx) var(--my),rgba(255,255,255,.32),transparent 60%)}
+.glass:hover::after{opacity:.7}
+nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:12px max(20px,calc((100vw - 1240px)/2));border-radius:0;border-left:0;border-right:0;border-top:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:17px}
+.brand i{width:30px;height:30px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 6px 16px -6px rgba(91,108,255,.65)}
+.brand em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-links{display:flex;gap:6px;align-items:center;margin-left:8px;flex-wrap:wrap}
+.nav-links a{padding:7px 12px;border-radius:999px;font-size:13px;color:var(--dim);transition:.2s}
+.nav-links a:hover,.nav-links a.cur{color:var(--text);background:var(--stroke)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ico-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--stroke);background:var(--glass-2);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-2);font-size:12px;color:var(--dim);cursor:pointer;transition:.2s}
+.pill:hover{border-color:var(--stroke-hi);color:var(--text)}
+.pill.primary{background:var(--grad);color:#fff;border:0;font-weight:650;box-shadow:0 8px 20px -10px rgba(91,108,255,.8)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(11,184,158,.16);flex:0 0 auto}
+.dot.off{background:var(--err);box-shadow:0 0 0 3px rgba(229,72,77,.16)}
+.wrap{max-width:1240px;margin:0 auto;padding:34px 20px 64px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-2);font-size:12px;color:var(--dim);margin-bottom:14px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.14;letter-spacing:-.035em;margin:0 0 10px;font-weight:780}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:15px;max-width:700px;margin:0 0 26px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.card{border-radius:var(--r);padding:18px 18px 16px;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);margin-bottom:10px}
+.card-h b{font-weight:650;color:var(--text);font-size:13px}
+.card-v{font-size:26px;font-weight:750;letter-spacing:-.03em;line-height:1.15}
+.card-v small{font-size:13px;font-weight:500;color:var(--faint);margin-left:4px}
+.card-sub{font-size:12px;color:var(--faint);margin-top:8px}
+.bar{height:6px;border-radius:99px;background:var(--stroke);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--grad);transition:width .5s cubic-bezier(.32,.72,0,1)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:16px;align-items:start}
+.panel{border-radius:var(--r);overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--stroke)}
+.panel-h b{font-size:14px;letter-spacing:-.01em}
+.panel-h .sp{margin-left:auto;display:flex;gap:6px}
+.tiny{border:1px solid var(--stroke);background:var(--glass-2);border-radius:9px;padding:5px 10px;font-size:11px;color:var(--dim);cursor:pointer}
+.tiny:hover{color:var(--text);border-color:var(--stroke-hi)}
+.composer{padding:14px 16px 16px;border-bottom:1px solid var(--stroke);background:var(--glass-2)}
+.composer textarea{width:100%;min-height:88px;max-height:200px;resize:vertical;border:1px solid var(--stroke);border-radius:14px;background:var(--bg);padding:11px 13px;outline:none;transition:.2s;font-size:14px}
+.composer textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(11,184,158,.10)}
+.composer-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--stroke);background:var(--glass-2);border-radius:999px;padding:5px 10px;font-size:11px;color:var(--dim);cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--a);color:var(--text)}
+.send{margin-left:auto;height:38px;padding:0 18px;border:0;border-radius:12px;background:var(--grad);color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 8px 20px -10px rgba(91,108,255,.85);transition:.2s;white-space:nowrap}
+.send:hover{transform:translateY(-1px)}
+.send:disabled{opacity:.5;cursor:wait;transform:none}
+.lock{margin:14px 16px 16px;padding:20px;border-radius:16px;border:1px solid var(--stroke);background:linear-gradient(135deg,rgba(11,184,158,.07),rgba(91,108,255,.07));text-align:center}
+.lock h3{margin:0 0 6px;font-size:16px}
+.lock p{margin:0 0 14px;font-size:13px;color:var(--dim)}
+.feed{padding:16px;display:flex;flex-direction:column;gap:12px;max-height:min(64vh,680px);overflow-y:auto}
+.item{padding:14px 16px;border-radius:16px;border:1px solid var(--stroke);background:var(--glass-2);animation:rise .28s cubic-bezier(.32,.72,0,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.item-h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-bottom:6px}
+.av{width:26px;height:26px;border-radius:9px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:750;flex:0 0 auto}
+.item-h .time{margin-left:auto;color:var(--faint);font-size:11px}
+.item-c{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.65}
+.side{padding:16px}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--stroke);font-size:13px}
+.kv span{color:var(--dim)}
+.kv b{font-weight:650;text-align:right}
+.note{font-size:12px;color:var(--dim);line-height:1.7;margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--stroke);background:var(--glass-2)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;padding:10px 18px;border-radius:999px;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;transition:.28s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.nav-links{display:none}}
+</style>
+</head>
+<body>
+<nav class="glass">
+  <div class="brand"><i>M</i><span><em>MoX</em> 共创墙</span></div>
+  <div class="nav-links">
+    <a href="/">官网首页</a><a href="/ai">AI 工作台</a><a href="/monitor">服务监控</a><a class="cur" href="/wall">共创墙</a><a href="/status.html">服务状态</a>
+  </div>
+  <div class="nav-right">
+    <span class="pill" id="who"><span class="dot wait"></span>检测登录态…</span>
+    <button class="ico-btn" id="themeBtn" title="切换深浅色">◐</button>
+  </div>
+</nav>
+<main class="wrap">
+  <div class="eyebrow"><span class="dot" id="backendDot"></span><span id="backendTxt">MoX 自有服务器 · Memos + SQLite 持久化</span></div>
+  <h1>把想法留在 <em>MoX 共创墙</em></h1>
+  <p class="lead">登录 MoX 账号，每天免费发布 10 条灵感卡片：终端建议、插件点子、AI 玩法、踩坑记录都可以留在这里。所有内容由自有服务器的轻量 Memos 引擎持久化，Cloudflare Pages 保留为长期 CDN 与兜底。</p>
+
+  <div class="stats">
+    <div class="card glass"><div class="card-h"><b>今日免费额度</b><span>每日 00:00 UTC 重置</span></div><div class="card-v" id="quotaV">--<small>/ 10</small></div><div class="bar"><i id="quotaBar"></i></div><div class="card-sub" id="quotaSub">登录后读取</div></div>
+    <div class="card glass"><div class="card-h"><b>共创卡片</b><span>实时公开流</span></div><div class="card-v" id="countV">--</div><div class="card-sub">Memos 26.11.3 · SQLite</div></div>
+    <div class="card glass"><div class="card-h"><b>服务状态</b><span>自托管</span></div><div class="card-v" id="stateV" style="font-size:20px">检测中</div><div class="card-sub" id="stateSub">Go 单二进制 · 约 56 MiB</div></div>
+    <div class="card glass"><div class="card-h"><b>双活架构</b><span>试用后不炸</span></div><div class="card-v" style="font-size:20px">服务器 + CF</div><div class="card-sub">登录体系由 mox-id 独立提供</div></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel glass">
+      <div class="panel-h"><b>发布卡片</b><div class="sp"><button class="tiny" id="refreshBtn">刷新</button></div></div>
+      <div class="composer">
+        <textarea id="text" maxlength="400" placeholder="写下一条想法…（2–400 字，支持 Markdown）"></textarea>
+        <div class="composer-row">
+          <div class="chips">
+            <button class="chip" data-tag="#MoX 建议">#MoX 建议</button>
+            <button class="chip" data-tag="#终端插件">#终端插件</button>
+            <button class="chip" data-tag="#AI 玩法">#AI 玩法</button>
+            <button class="chip" data-tag="#踩坑记录">#踩坑记录</button>
+          </div>
+          <button class="send" id="sendBtn">发布卡片</button>
+        </div>
+      </div>
+      <div class="feed" id="feed"><div style="color:var(--dim);font-size:13px">加载共创卡片…</div></div>
+    </section>
+    <aside class="panel glass">
+      <div class="panel-h"><b>关于共创墙</b></div>
+      <div class="side">
+        <div class="kv"><span>登录要求</span><b>MoX 账号</b></div>
+        <div class="kv"><span>每日免费</span><b>10 条 / 人</b></div>
+        <div class="kv"><span>发布间隔</span><b>3 次 / 分钟</b></div>
+        <div class="kv"><span>内容长度</span><b>2–400 字</b></div>
+        <div class="kv"><span>持久化</span><b>SQLite + Redis 额度</b></div>
+        <div class="note">共创墙与 AI 工作台、加密便签、运维副驾共用同一套 MoX 登录态与 Redis 每日免费额度体系。未登录可自由浏览，登录后即可发布；内容仅作为社区共创，请勿提交密码或隐私信息。</div>
+        <div class="note">双活说明：本页由自有服务器承载；若服务器试用期结束，Cloudflare Pages 备用线路仍可访问官网，共创墙入口会自动降级说明，不影响主站。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var PAGES_ORIGIN='https://mox-site.pages.dev';
+var LOGIN_API=location.hostname.endsWith('.pages.dev')?'':PAGES_ORIGIN;
+function tok(){try{return localStorage.getItem('mox_token')||'';}catch(e){return '';}}
+function hdr(){var t=tok();return t?{'Authorization':'Bearer '+t,'Content-Type':'application/json'}:{'Content-Type':'application/json'};}
+function showToast(s){var el=document.getElementById('toast');el.textContent=s;el.classList.add('on');setTimeout(function(){el.classList.remove('on');},2800);}
+try{if(localStorage.getItem('mox_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}
+document.getElementById('themeBtn').onclick=function(){var d=document.documentElement.getAttribute('data-theme')==='dark';if(d){document.documentElement.removeAttribute('data-theme');try{localStorage.removeItem('mox_theme');}catch(e){}}else{document.documentElement.setAttribute('data-theme','dark');try{localStorage.setItem('mox_theme','dark');}catch(e){}}};
+document.addEventListener('pointermove',function(e){document.documentElement.style.setProperty('--mx',e.clientX+'px');document.documentElement.style.setProperty('--my',e.clientY+'px');});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmtTime(s){if(!s)return '';var d=new Date(s);if(isNaN(d.getTime()))return String(s).slice(0,16);return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function setWho(txt,ok){var el=document.getElementById('who');el.innerHTML='<span class="dot '+(ok?'':'off')+'"></span>'+txt;}
+function renderFeed(items){
+  var f=document.getElementById('feed');
+  document.getElementById('countV').textContent=String(items.length);
+  if(!items.length){f.innerHTML='<div style="color:var(--dim);font-size:13px;padding:18px;text-align:center">还没有共创卡片，成为第一个留言的人吧。</div>';return;}
+  f.innerHTML=items.map(function(x){return '<div class="item"><div class="item-h"><span class="av">'+escapeHtml((x.author||'M').slice(0,1).toUpperCase())+'</span><b>'+escapeHtml(x.author||'MoX 用户')+'</b><span class="time">'+escapeHtml(fmtTime(x.createTime))+'</span></div><div class="item-c">'+escapeHtml(x.content)+'</div></div>';}).join('');
+}
+function loadWall(){
+  return fetch('/api/wall',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    var ok=!!d.ok;
+    document.getElementById('backendDot').className='dot'+(ok?'':' off');
+    document.getElementById('backendTxt').textContent=ok?'MoX 自有服务器 · Memos + SQLite 持久化':'共创墙后端暂不可用，请稍后刷新';
+    document.getElementById('stateV').textContent=ok?'在线':'离线';
+    document.getElementById('stateV').style.color=ok?'var(--ok)':'var(--err)';
+    renderFeed(Array.isArray(d.items)?d.items:[]);
+  }).catch(function(){
+    document.getElementById('backendDot').className='dot off';
+    document.getElementById('stateV').textContent='离线';
+    document.getElementById('stateV').style.color='var(--err)';
+  });
+}
+function loadQuota(){
+  if(!tok()){document.getElementById('quotaV').innerHTML='--<small>/ 10</small>';document.getElementById('quotaSub').textContent='登录后每日免费 10 条';return;}
+  fetch('/api/wall/status',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    var lim=d.dailyLimit||10;
+    document.getElementById('quotaV').innerHTML='--<small>/ '+lim+'</small>';
+  }).catch(function(){});
+  fetch('/api/wall',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();});
+  fetch(LOGIN_API+'/me',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});}).then(function(x){
+    if(!x.ok||!x.d||!x.d.user)return;
+    setWho('已登录 · '+(x.d.user.username||x.d.user.email||'MoX 用户'),true);
+    return fetch('/api/wall/quota',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(function(q){
+      if(!q.ok)return;
+      document.getElementById('quotaV').innerHTML=q.remaining+'<small>/ '+q.limit+'</small>';
+      document.getElementById('quotaBar').style.width=Math.round((q.remaining/q.limit)*100)+'%';
+      document.getElementById('quotaSub').textContent='今日已用 '+q.used+' 条 · '+q.day;
+    });
+  }).catch(function(){setWho('登录态检测失败',false);});
+}
+document.querySelectorAll('[data-tag]').forEach(function(b){b.onclick=function(){var t=document.getElementById('text');t.value=(t.value?t.value+' ':'')+b.getAttribute('data-tag')+' ';t.focus();};});
+document.getElementById('refreshBtn').onclick=function(){loadWall();loadQuota();showToast('已刷新');};
+document.getElementById('sendBtn').onclick=function(){
+  if(!tok()){showToast('请先用 MoX 账号登录');return;}
+  var t=document.getElementById('text'),v=t.value.trim();
+  if(v.length<2){showToast('至少输入 2 个字');return;}
+  var btn=document.getElementById('sendBtn');btn.disabled=true;btn.textContent='发布中…';
+  fetch('/api/wall',{method:'POST',headers:hdr(),body:JSON.stringify({content:v})}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});}).then(function(x){
+    if(!x.ok){showToast(x.d.error==='login_required'?'登录已过期，请重新登录':(x.d.error==='quota_exceeded'?'今日免费额度已用完':(x.d.error||'发布失败')));return;}
+    t.value='';showToast('发布成功，剩余 '+x.d.quota.remaining+' 条');loadWall();loadQuota();
+  }).catch(function(){showToast('网络异常，请稍后重试');}).finally(function(){btn.disabled=false;btn.textContent='发布卡片';});
+};
+loadWall();
+if(tok()){
+  fetch('/api/wall/quota',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(function(q){
+    if(!q.ok){setWho('登录态已过期',false);return;}
+    setWho('已登录 · 每日 '+q.remaining+'/'+q.limit+' 条',true);
+    document.getElementById('quotaV').innerHTML=q.remaining+'<small>/ '+q.limit+'</small>';
+    document.getElementById('quotaBar').style.width=Math.round((q.remaining/q.limit)*100)+'%';
+    document.getElementById('quotaSub').textContent='今日已用 '+q.used+' 条 · '+q.day;
+  }).catch(function(){setWho('登录态检测失败',false);});
+}else{
+  setWho('未登录 · 登录后可发布',false);
+  var c=document.querySelector('.composer');
+  if(c){var l=document.createElement('div');l.className='lock';l.innerHTML='<h3>登录解锁每日免费 10 条</h3><p>使用 MoX 账号登录后，即可发布共创卡片、签到加额并体验 AI 工作台。</p><a class="pill primary" href="/">前往官网登录 →</a>';c.parentNode.insertBefore(l,c.nextSibling);c.style.display='none';}
+}
+</script>
+</body>
+</html>

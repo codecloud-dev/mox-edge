@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MoX AI 工作台 · 登录即享每日免费额度</title>
+<style>
+:root{
+  --bg:#fbfbfd;--text:#1d1d1f;--dim:rgba(0,0,0,.56);--faint:rgba(0,0,0,.38);
+  --stroke:rgba(0,0,0,.08);--stroke-hi:rgba(0,0,0,.14);
+  --glass:rgba(255,255,255,.72);--glass-2:rgba(255,255,255,.88);
+  --a:#0bb89e;--b:#5b6cff;--grad:linear-gradient(120deg,#0bb89e,#5b6cff);
+  --shadow:0 10px 30px -14px rgba(20,24,60,.28);--shadow-lift:0 18px 44px -16px rgba(20,24,60,.38);
+  --r:22px;--blur:8px;--ok:#0bb89e;--warn:#e8912a;--err:#e5484d;--mx:50%;--my:0%;
+}
+html[data-theme="dark"]{
+  --bg:#0d1017;--text:#eef1f8;--dim:rgba(238,241,248,.62);--faint:rgba(238,241,248,.40);
+  --stroke:rgba(255,255,255,.10);--stroke-hi:rgba(255,255,255,.18);
+  --glass:rgba(24,27,38,.64);--glass-2:rgba(30,34,48,.84);
+  --shadow:0 10px 30px -14px rgba(0,0,0,.6);--shadow-lift:0 18px 44px -16px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:auto}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(48rem 40rem at 8% -8%,rgba(11,184,158,.08),transparent 55%),
+             radial-gradient(46rem 40rem at 102% 4%,rgba(91,108,255,.09),transparent 55%),
+             radial-gradient(44rem 44rem at 50% 112%,rgba(91,108,255,.05),transparent 55%)}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+.glass{position:relative;background:var(--glass);backdrop-filter:saturate(180%) blur(var(--blur));-webkit-backdrop-filter:saturate(180%) blur(var(--blur));border:1px solid var(--stroke);box-shadow:var(--shadow);
+  --rim:rgba(255,255,255,.85)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 34%);opacity:.65}
+html[data-theme="dark"] .glass::before{background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 34%)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(22rem 22rem at var(--mx) var(--my),rgba(255,255,255,.32),transparent 60%)}
+.glass:hover::after{opacity:.7}
+/* 顶部导航 */
+nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:12px max(20px,calc((100vw - 1240px)/2));border-radius:0;border-left:0;border-right:0;border-top:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:17px}
+.brand i{width:30px;height:30px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 6px 16px -6px rgba(91,108,255,.65)}
+.brand em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-links{display:flex;gap:6px;align-items:center;margin-left:8px}
+.nav-links a{padding:7px 12px;border-radius:999px;font-size:13px;color:var(--dim);transition:.2s}
+.nav-links a:hover{color:var(--text);background:var(--stroke)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.nav-right .who{font-size:13px;color:var(--dim);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ico-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--stroke);background:var(--glass-2);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.ico-btn:hover{border-color:var(--stroke-hi);transform:translateY(-1px)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-2);font-size:12px;color:var(--dim);cursor:pointer;transition:.2s}
+.pill:hover{border-color:var(--stroke-hi);color:var(--text)}
+.pill.primary{background:var(--grad);color:#fff;border:0;font-weight:650;box-shadow:0 8px 20px -10px rgba(91,108,255,.8)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(11,184,158,.16);flex:0 0 auto}
+.dot.off{background:var(--err);box-shadow:0 0 0 3px rgba(229,72,77,.16)}
+.dot.wait{background:var(--warn);box-shadow:0 0 0 3px rgba(232,145,42,.16)}
+/* 内容框架 */
+.wrap{max-width:1240px;margin:0 auto;padding:34px 20px 64px}
+.hero{margin-bottom:26px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass-2);font-size:12px;color:var(--dim);margin-bottom:14px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.14;letter-spacing:-.035em;margin:0 0 10px;font-weight:780}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:15px;max-width:680px;margin:0}
+/* 状态卡 */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.card{border-radius:var(--r);padding:18px 18px 16px;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);margin-bottom:10px}
+.card-h b{font-weight:650;color:var(--text);font-size:13px}
+.card-v{font-size:26px;font-weight:750;letter-spacing:-.03em;line-height:1.15}
+.card-v small{font-size:13px;font-weight:500;color:var(--faint);margin-left:4px}
+.card-sub{font-size:12px;color:var(--faint);margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bar{height:6px;border-radius:99px;background:var(--stroke);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--grad);transition:width .5s cubic-bezier(.32,.72,0,1)}
+.mini-btn{margin-top:10px;padding:6px 12px;border-radius:10px;border:1px solid var(--stroke);background:var(--glass-2);font-size:12px;font-weight:600;cursor:pointer;transition:.2s}
+.mini-btn:hover{border-color:var(--stroke-hi);transform:translateY(-1px)}
+.mini-btn:disabled{opacity:.55;cursor:default;transform:none}
+/* 双栏 */
+.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:16px;align-items:start}
+.panel{border-radius:var(--r);overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--stroke)}
+.panel-h b{font-size:14px;letter-spacing:-.01em}
+.panel-h .sp{margin-left:auto;display:flex;gap:6px}
+.tiny{border:1px solid var(--stroke);background:var(--glass-2);border-radius:9px;padding:5px 10px;font-size:11px;color:var(--dim);cursor:pointer}
+.tiny:hover{color:var(--text);border-color:var(--stroke-hi)}
+/* 对话 */
+.chat{height:min(62vh,620px);min-height:380px;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.welcome{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(11,184,158,.07),rgba(91,108,255,.07));border:1px solid var(--stroke)}
+.welcome h3{margin:0;font-size:17px;letter-spacing:-.02em}
+.welcome p{margin:0;font-size:13px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.chip{border:1px solid var(--stroke);background:var(--glass-2);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--a);transform:translateY(-1px)}
+.m{display:flex;gap:11px;max-width:88%;align-items:flex-start;animation:rise .28s cubic-bezier(.32,.72,0,1)}
+.m.u{align-self:flex-end;flex-direction:row-reverse}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.av{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:750;flex:0 0 auto;color:#fff;background:var(--grad)}
+.m.u .av{background:var(--text);color:var(--bg)}
+.b{padding:11px 15px;border-radius:16px;background:var(--glass-2);border:1px solid var(--stroke);white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.65}
+.m.u .b{background:linear-gradient(135deg,rgba(11,184,158,.14),rgba(91,108,255,.12));border-color:rgba(91,108,255,.18)}
+.b code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--stroke);padding:1px 5px;border-radius:5px}
+.meta{font-size:11px;color:var(--faint);margin-top:5px;padding:0 4px}
+.composer{padding:12px 14px 14px;border-top:1px solid var(--stroke);display:flex;gap:10px;align-items:flex-end;background:var(--glass-2)}
+.composer textarea{flex:1;min-height:48px;max-height:150px;resize:none;border:1px solid var(--stroke);border-radius:14px;background:var(--bg);padding:11px 13px;outline:none;transition:.2s;font-size:14px}
+.composer textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(11,184,158,.10)}
+.send{height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 20px -10px rgba(91,108,255,.85);transition:.2s;white-space:nowrap}
+.send:hover{transform:translateY(-1px)}
+.send:disabled{opacity:.5;cursor:wait;transform:none}
+/* 右侧工具 */
+.tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--stroke)}
+.tab{flex:1;text-align:center;padding:8px 6px;border-radius:11px;font-size:12px;font-weight:600;color:var(--dim);cursor:pointer;transition:.2s}
+.tab.on{background:var(--glass-2);color:var(--text);box-shadow:0 2px 8px -4px rgba(20,24,60,.25)}
+.tabpane{display:none;padding:16px}
+.tabpane.on{display:block}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--stroke);font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--dim)}
+.kv b{font-weight:650;font-variant-numeric:tabular-nums}
+.status-line{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:var(--glass-2);border:1px solid var(--stroke);margin-bottom:10px;font-size:13px}
+.status-line b{margin-left:auto;font-size:12px;font-weight:650}
+.sec-title{font-size:12px;font-weight:700;color:var(--dim);margin:16px 0 8px;letter-spacing:.02em}
+.ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ops-grid button{padding:9px 8px;border-radius:11px;border:1px solid var(--stroke);background:var(--glass-2);cursor:pointer;font-size:12px;font-weight:600;transition:.2s}
+.ops-grid button:hover{border-color:var(--a);transform:translateY(-1px)}
+.log{font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);max-height:170px;overflow:auto;background:var(--bg);border:1px solid var(--stroke);border-radius:11px;padding:10px;margin-top:8px}
+.log div{padding:3px 0;border-bottom:1px dashed var(--stroke)}
+.field{width:100%;border:1px solid var(--stroke);background:var(--bg);border-radius:12px;padding:10px 12px;outline:none;font-size:13px;margin-bottom:10px}
+.field:focus{border-color:var(--a)}
+.field:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.row label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px;cursor:pointer}
+.btn-sm{padding:8px 14px;border:0;border-radius:11px;background:var(--grad);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.btn-sm:disabled{opacity:.5;cursor:wait}
+.result{font-size:12px;color:var(--dim);word-break:break-all;background:var(--bg);border:1px solid var(--stroke);border-radius:11px;padding:10px;margin-top:10px;display:none}
+.result.on{display:block}
+.result code{color:var(--a);cursor:pointer;font-weight:650}
+/* 登录遮罩 */
+.lock{position:relative;padding:34px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lock .ring{width:56px;height:56px;border-radius:18px;background:var(--grad);display:grid;place-items:center;color:#fff;font-size:24px;box-shadow:0 14px 30px -12px rgba(91,108,255,.75)}
+.lock h3{margin:4px 0 0;font-size:20px;letter-spacing:-.02em}
+.lock p{margin:0;color:var(--dim);font-size:13px;max-width:420px}
+.lock-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.oauth{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--stroke-hi);background:var(--glass-2);font-size:13px;font-weight:650;cursor:pointer;transition:.2s}
+.oauth:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.oauth.pri{background:var(--grad);color:#fff;border:0}
+/* toast */
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.28s;z-index:99;box-shadow:var(--shadow-lift);max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{margin-top:24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--faint)}
+.foot a{color:var(--a)}
+@media(max-width:960px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.nav-links{display:none}}
+@media(max-width:560px){.wrap{padding:22px 14px 48px}.chat{height:56vh;min-height:320px;padding:14px}.m{max-width:95%}.stats{gap:10px}.card{padding:14px}.card-v{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="glass" id="nav">
+  <a class="brand" href="/"><i>M</i><span>MoX <em>AI</em></span></a>
+  <div class="nav-links"><a href="/">官网首页</a><a href="/status.html">服务状态</a><a href="/me-center.html">个人中心</a></div>
+  <div class="nav-right">
+    <span class="who" id="navWho"></span>
+    <button class="pill" id="loginBtn">登录 MoX 账号</button>
+    <button class="ico-btn" id="themeBtn" title="切换主题" aria-label="切换主题">◐</button>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow"><span class="dot" id="heroDot"></span><span id="heroState">正在连接本地推理节点…</span></div>
+    <h1>你的 <em>MoX AI 工作台</em></h1>
+    <p class="lead">登录即享每日免费额度 · 0.5B 模型跑在 MoX 自有服务器，不调用第三方付费接口。管理员自动切换「运维副驾」，可直读节点指标与执行探针。</p>
+  </header>
+
+  <section class="stats">
+    <div class="card glass">
+      <div class="card-h"><b>今日免费额度</b><span id="quotaTier">未登录</span></div>
+      <div class="card-v"><span id="quotaRest">—</span><small id="quotaTotal">/ — 次</small></div>
+      <div class="bar"><i id="quotaBar"></i></div>
+      <div class="card-sub" id="quotaReset">登录后可查看每日重置时间</div>
+    </div>
+    <div class="card glass">
+      <div class="card-h"><b>每日签到</b><span id="checkinStreak">连续 0 天</span></div>
+      <div class="card-v"><span id="checkinBonus">+0</span><small>额外次数</small></div>
+      <button class="mini-btn" id="checkinBtn">签到领额度</button>
+    </div>
+    <div class="card glass">
+      <div class="card-h"><b>本地推理节点</b><span class="dot wait" id="aiDot"></span></div>
+      <div class="card-v" style="font-size:19px" id="aiModel">mox-qwen05</div>
+      <div class="card-sub" id="aiSpec">Ollama · CPU 2 线程 · 自托管</div>
+    </div>
+    <div class="card glass">
+      <div class="card-h"><b>边缘网关</b><span class="dot" id="gwDot"></span></div>
+      <div class="card-v" style="font-size:19px" id="gwMem">— MiB</div>
+      <div class="card-sub" id="gwSub">Redis / 线路探针检测中…</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel glass">
+      <div class="panel-h">
+        <span class="dot" id="chatDot"></span><b id="chatTitle">MoX 体验助手</b>
+        <div class="sp"><button class="tiny" id="clearBtn">清空对话</button></div>
+      </div>
+      <div class="chat" id="chat">
+        <div class="welcome" id="welcome">
+          <h3>你好，欢迎来到 MoX AI 工作台 👋</h3>
+          <p>登录后即可开始对话，每日免费额度自动到账。试试这些：</p>
+          <div class="chips" id="chips">
+            <button class="chip">MoX 终端的自研 Bootstrap 有什么优势？</button>
+            <button class="chip">插件系统/market.official 信任锚是怎么设计的？</button>
+            <button class="chip">mox-llm-studio 的 CPU+GPU 协同怎么实现？</button>
+            <button class="chip">官网和 Cloudflare Pages 是怎么双活部署的？</button>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="q" placeholder="登录后输入问题… Enter 发送，Shift+Enter 换行" disabled></textarea>
+        <button class="send" id="send" disabled>发送</button>
+      </div>
+    </section>
+
+    <aside class="panel glass">
+      <div class="tabs">
+        <div class="tab on" data-tab="ops">节点运维</div>
+        <div class="tab" data-tab="paste">加密便签</div>
+        <div class="tab" data-tab="lines">线路探针</div>
+      </div>
+      <div class="tabpane on" id="tab-ops">
+        <div class="lock" id="opsLock" style="padding:18px 8px">
+          <div class="ring" style="width:42px;height:42px;font-size:18px">⌘</div>
+          <h3 style="font-size:16px">运维副驾</h3>
+          <p>仅 MoX 管理员可见。登录后可直读网关状态、执行探针与审计追踪。</p>
+        </div>
+        <div id="opsBody" hidden>
+          <div class="sec-title">实时指标</div>
+          <div id="opsMetrics"></div>
+          <div class="sec-title">运维动作</div>
+          <div class="ops-grid">
+            <button data-act="probe">全线路探针</button>
+            <button data-act="ai.ping">AI 引擎心跳</button>
+            <button data-act="cache.clear">清理探针缓存</button>
+            <button data-act="overview">刷新总览</button>
+          </div>
+          <div class="sec-title">审计日志</div>
+          <div class="log" id="opsAudit">暂无记录</div>
+        </div>
+      </div>
+      <div class="tabpane" id="tab-paste">
+        <p style="font-size:12px;color:var(--dim);margin:0 0 12px">AES-256-GCM 服务端加密存储，Redis 定时过期，支持阅后即焚。登录用户每小时 30 条，访客 5 条。</p>
+        <textarea class="field" id="pasteText" rows="5" placeholder="粘贴代码、配置或一段文字…"></textarea>
+        <div class="row">
+          <label>有效期
+            <select class="field" id="pasteTtl" style="width:auto;margin:0;padding:6px 8px">
+              <option value="600">10 分钟</option><option value="3600" selected>1 小时</option>
+              <option value="86400">1 天</option><option value="604800">7 天</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="pasteBurn"> 阅后即焚</label>
+        </div>
+        <button class="btn-sm" id="pasteBtn">生成加密链接</button>
+        <div class="result" id="pasteResult"></div>
+      </div>
+      <div class="tabpane" id="tab-lines">
+        <div id="probeList"><div class="status-line"><span class="dot wait"></span>正在探测线路…</div></div>
+        <p style="font-size:11px;color:var(--faint);margin:12px 0 0">每 60 秒探测一次 Cloudflare Pages、GitHub 主源、登录服务与本地推理节点；服务器停用后 CF 线路仍独立可用。</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <span>模型服务：<code>/api/ai/chat</code> · 每日额度由 Redis 原子计数 · 管理员「运维副驾」直接读取节点指标</span>
+    <span><a href="/">返回官网</a> · <a href="/status.html">服务状态</a> · <a href="/_edge_status">网关原始状态</a></span>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var PAGES_ORIGIN='https://mox-site.pages.dev';
+  var LOGIN_API=location.hostname.endsWith('.pages.dev')?'':PAGES_ORIGIN;
+  function tok(){try{return localStorage.getItem('mox_token')||'';}catch(e){return '';}}
+  function setTok(t){try{localStorage.setItem('mox_token',t);}catch(e){}}
+  function delTok(){try{localStorage.removeItem('mox_token');}catch(e){}}
+  function $(id){return document.getElementById(id);}
+  var toastTimer=null;
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2800);}
+  function setDot(el,cls){if(el)el.className='dot'+(cls?' '+cls:'');}
+  function hdr(){var t=tok();return t?{'Authorization':'Bearer '+t,'Content-Type':'application/json'}:{'Content-Type':'application/json'};}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  /* 主题 */
+  var theme=localStorage.getItem('mox_ai_theme')||'light';
+  function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('mox_ai_theme',t);}
+  applyTheme(theme);
+  $('themeBtn').onclick=function(){theme=theme==='dark'?'light':'dark';applyTheme(theme);};
+  /* 玻璃指针光斑 */
+  $('nav').addEventListener('pointermove',function(e){var r=this.getBoundingClientRect();
+    this.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+    this.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');},{passive:true});
+
+  var state={user:null,ops:false,quota:null,history:[],busy:false};
+  function loginHref(p){return LOGIN_API+'/auth/'+p+'/start?redirect='+encodeURIComponent(location.href);}
+  function showLoginPrompt(msg){
+    $('loginBtn').textContent='登录 MoX 账号';$('navWho').textContent='';
+    $('q').disabled=true;$('send').disabled=true;$('q').placeholder='登录后输入问题… Enter 发送，Shift+Enter 换行';
+    $('quotaTier').textContent='未登录';$('quotaRest').textContent='—';$('quotaTotal').textContent='/ — 次';
+    $('quotaBar').style.width='0%';$('quotaReset').textContent='登录后可查看每日重置时间';
+    $('checkinBtn').disabled=true;$('opsLock').hidden=false;$('opsBody').hidden=true;
+    var l=document.createElement('div');l.className='lock';l.id='lockCard';
+    l.innerHTML='<div class="ring">✦</div><h3>登录解锁每日免费额度</h3><p>'+esc(msg||'使用 GitHub 或 Gitee 账号一键登录，即可在服务器本地模型上体验每日免费对话、签到加额与加密便签。')+'</p>'+
+      '<div class="lock-btns"><a class="oauth pri" href="'+loginHref('github')+'">GitHub 登录</a><a class="oauth" href="'+loginHref('gitee')+'">Gitee 登录</a></div>'+
+      '<p style="font-size:11px;color:var(--faint)">登录凭据仅存本机并用于向边缘网关验证身份，不向第三方泄露。</p>';
+    var c=$('chat');var old=$('lockCard');if(old)old.remove();c.innerHTML='';c.appendChild(l);
+  }
+  $('loginBtn').onclick=function(){
+    if(state.user){if(confirm('退出 MoX 登录？')){
+      var t=tok();delTok();state.user=null;state.ops=false;state.history=[];
+      showLoginPrompt();if(t)fetch(LOGIN_API+'/auth/logout',{method:'POST',headers:{'Authorization':'Bearer '+t}}).catch(function(){});
+      toast('已退出登录');
+    }}else{location.href=loginHref('github');}
+  };
+  function addMsg(role,text,meta){
+    var box=$('welcome');if(box)box.remove();
+    var d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
+    var av=document.createElement('div');av.className='av';av.textContent=role==='user'?'我':(state.ops?'运':'AI');
+    var wrap=document.createElement('div');
+    var b=document.createElement('div');b.className='b';b.textContent=text;wrap.appendChild(b);
+    if(meta){var m=document.createElement('div');m.className='meta';m.textContent=meta;wrap.appendChild(m);}
+    d.append(av,wrap);$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return b;
+  }
+  function renderQuota(j){
+    state.quota=j.quota;
+    $('quotaTier').textContent=j.tier==='ops'?'运维副驾':'每日免费';
+    $('quotaRest').textContent=j.quota.remaining;
+    $('quotaTotal').textContent='/ '+j.quota.limit+' 次';
+    var p=j.quota.limit?Math.min(100,Math.round(j.quota.used/j.quota.limit*100)):0;
+    $('quotaBar').style.width=p+'%';
+    $('quotaReset').textContent='已用 '+j.quota.used+' 次'+(j.quota.bonus?' · 签到奖励 +'+j.quota.bonus:'')+' · UTC 00:00 重置';
+    $('checkinBonus').textContent='+'+j.quota.bonus;
+    $('checkinStreak').textContent='连续 '+(localStorage.getItem('mox_checkin_streak')||0)+' 天';
+    $('checkinBtn').disabled=false;
+  }
+  async function loadSession(){
+    var t=tok();if(!t){showLoginPrompt();return;}
+    try{
+      var r=await fetch(LOGIN_API+'/me',{headers:{'Authorization':'Bearer '+t},cache:'no-store'});
+      var ct=r.headers.get('content-type')||'';
+      if(!r.ok||!ct.includes('json')){delTok();showLoginPrompt();return;}
+      var j=await r.json();if(!j.user){delTok();showLoginPrompt();return;}
+      state.user=j.user;
+      $('loginBtn').textContent='退出登录';
+      $('navWho').textContent=j.user.name||j.user.login||'MoX 用户';
+      var qr=await fetch('/api/ai/quota',{headers:hdr(),cache:'no-store'});
+      if(!qr.ok){showLoginPrompt('登录态验证失败，请重新登录。');return;}
+      var qj=await qr.json();state.ops=(qj.tier==='ops');renderQuota(qj);
+      $('q').disabled=false;$('send').disabled=false;
+      $('q').placeholder='输入问题… Enter 发送，Shift+Enter 换行';
+      $('chatTitle').textContent=state.ops?'MoX 运维副驾 · '+AI_MODEL_NAME:'MoX 体验助手 · '+AI_MODEL_NAME;
+      $('opsLock').hidden=true;$('opsBody').hidden=false;
+      var old=$('lockCard');if(old)old.remove();
+      if(!$('chat').querySelector('.m')){
+        var oldW=$('welcome');if(oldW)oldW.remove();
+        var w=document.createElement('div');w.className='welcome';w.id='welcome';
+        w.innerHTML='<h3>'+(state.ops?'运维副驾已就绪 🛠':'你好，' + esc(j.user.name||j.user.login||'MoX 用户') + ' 👋')+'</h3><p>'+
+          (state.ops?'当前为管理员会话，模型已接入实时节点指标与探针能力。':'每日免费额度已到账，开始体验服务器本地推理。')+'</p>'+
+          '<div class="chips" id="chips"></div>';
+        $('chat').appendChild(w);
+        var ch=['MoX 终端的自研 Bootstrap 有什么优势？','插件系统/market.official 信任锚是怎么设计的？','mox-llm-studio 的 CPU+GPU 协同怎么实现？','官网和 Cloudflare Pages 是怎么双活部署的？'];
+        if(state.ops)ch=['分析当前节点内存与负载，给出优化建议','检查 Redis、Ollama 与网关的健康状况','运维副驾能执行哪些探针与审计动作？'];
+        ch.forEach(function(s){var b=document.createElement('button');b.className='chip';b.textContent=s;b.onclick=function(){$('q').value=s;$('q').focus();};$('chips').appendChild(b);});
+      }
+      if(state.ops)loadOverview();
+    }catch(e){showLoginPrompt('登录服务暂时不可达，请稍后重试。');}
+  }
+  var AI_MODEL_NAME='mox-qwen05';
+  async function loadStatus(){
+    try{
+      var r=await fetch('/api/ai/status',{cache:'no-store'});var j=await r.json();
+      AI_MODEL_NAME=j.model||AI_MODEL_NAME;
+      $('aiModel').textContent=AI_MODEL_NAME;
+      $('aiSpec').textContent='Ollama · CPU 2 线程 · '+((j.dailyFree||20)+' 次/日免费');
+      setDot($('aiDot'),j.online?'':'off');
+      setDot($('heroDot'),j.online?'':'off');
+      $('heroState').textContent=j.online?'本地推理节点在线 · 登录即享每日免费额度':'本地推理节点离线 · 请稍后重试';
+    }catch(e){setDot($('aiDot'),'off');$('heroState').textContent='网关不可达';}
+    try{
+      var g=await fetch('/_edge_status',{cache:'no-store'});var s=await g.json();
+      if(s.sys){$('gwMem').textContent=s.sys.memMiB.available+' MiB 可用';
+        $('gwSub').textContent='CPU 负载 '+s.sys.load1_5_15[0]+' · 磁盘剩 '+s.sys.diskGiB.free+' GiB · Redis '+(s.redis&&s.redis.ok?'在线':'降级');}
+      setDot($('gwDot'),s.redis&&s.redis.ok?'':'wait');
+    }catch(e){}
+  }
+  async function loadProbes(){
+    try{
+      var r=await fetch('/api/health/probe',{cache:'no-store'});var j=await r.json();
+      var h='';(j.results||[]).forEach(function(x){
+        h+='<div class="status-line"><span class="dot '+(x.ok?'':'off')+'"></span><span>'+esc(x.name)+'</span><b>'+x.status+' · '+x.ms+'ms</b></div>';
+      });
+      $('probeList').innerHTML=h||'<div class="status-line">暂无探针数据</div>';
+    }catch(e){}
+  }
+  async function loadOverview(){
+    try{
+      var r=await fetch('/api/ops/overview',{headers:hdr(),cache:'no-store'});
+      if(!r.ok)return;var j=await r.json();
+      var s=j.sys||{};
+      $('opsMetrics').innerHTML=
+        '<div class="kv"><span>Node / Ollama</span><b>'+esc(j.node||'')+' · '+(j.ai&&j.ai.ok?'在线':'离线')+'</b></div>'+
+        '<div class="kv"><span>内存可用 / 总量</span><b>'+((s.memMiB||{}).available??'—')+' / '+((s.memMiB||{}).total??'—')+' MiB</b></div>'+
+        '<div class="kv"><span>Swap 空闲</span><b>'+((s.swapMiB||{}).free??'—')+' MiB</b></div>'+
+        '<div class="kv"><span>CPU 负载 1/5/15</span><b>'+(s.load1_5_15||[]).join(' / ')+'</b></div>'+
+        '<div class="kv"><span>Redis</span><b>'+(j.redis&&j.redis.ok?'在线':'降级')+'</b></div>'+
+        '<div class="kv"><span>网关运行</span><b>'+Math.floor((j.uptimeSec||0)/3600)+'h '+Math.floor(((j.uptimeSec||0)%3600)/60)+'m</b></div>';
+      $('opsAudit').innerHTML=(j.audit||[]).length?j.audit.map(function(a){return '<div>'+esc(a.ts.slice(11,19))+' · '+esc(a.action)+' · '+esc(a.actor)+'</div>';}).join(''):'暂无记录';
+    }catch(e){}
+  }
+  $('checkinBtn').onclick=async function(){
+    if(!state.user){toast('请先登录');return;}
+    this.disabled=true;
+    try{
+      var r=await fetch('/api/checkin',{method:'POST',headers:hdr()});var j=await r.json();
+      if(j.ok){localStorage.setItem('mox_checkin_streak',String(j.streak));toast(j.hint);
+        var qr=await fetch('/api/ai/quota',{headers:hdr(),cache:'no-store'});if(qr.ok)renderQuota(await qr.json());
+      }else toast(j.error==='login_required'?'请重新登录':(j.hint||'签到失败'));
+    }catch(e){toast('网络错误');}this.disabled=false;
+  };
+  var sending=false;
+  async function ask(text){
+    if(!state.user){toast('请先登录 MoX 账号');return;}
+    if(sending)return;
+    text=(text||$('q').value).trim();if(!text)return;
+    $('q').value='';state.history.push({role:'user',content:text});
+    addMsg('user',text);var wait=addMsg('assistant','推理中…');
+    sending=true;$('send').disabled=true;
+    var t0=performance.now();
+    try{
+      var r=await fetch('/api/ai/chat',{method:'POST',headers:hdr(),body:JSON.stringify({messages:state.history.slice(-8)})});
+      var j=await r.json();
+      if(!r.ok){
+        wait.textContent='⚠️ '+(j.hint||j.error||('请求失败 '+r.status));
+        state.history.pop();
+        if(r.status===401){delTok();state.user=null;showLoginPrompt('登录已过期，请重新登录。');}
+        if(j.quota&&state.quota){renderQuota({tier:state.ops?'ops':'free',quota:Object.assign({},state.quota,j.quota)});}
+      }else{
+        wait.textContent=j.reply||'（空回复）';
+        var sec=((performance.now()-t0)/1000).toFixed(1);
+        var spd=j.eval_count&&j.eval_duration?(j.eval_count/(j.eval_duration/1e9)).toFixed(1)+' tok/s · ':'';
+        wait.nextElementSibling.textContent=spd+sec+'s · '+j.model+' · 剩余 '+j.quota.remaining+' 次';
+        state.history.push({role:'assistant',content:j.reply||''});
+        renderQuota({tier:j.tier,quota:j.quota});
+        if(state.ops)loadOverview();
+      }
+    }catch(e){wait.textContent='网络错误：'+e.message;state.history.pop();}
+    sending=false;$('send').disabled=false;$('q').focus();
+  }
+  $('send').onclick=function(){ask();};
+  $('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
+  $('q').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(150,this.scrollHeight)+'px';});
+  $('clearBtn').onclick=function(){state.history=[];$('chat').innerHTML='';location.reload();};
+  document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){$('q').value=b.textContent;$('q').focus();};});
+  /* Tab 切换 */
+  document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    document.querySelectorAll('.tabpane').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');$('tab-'+t.dataset.tab).classList.add('on');
+    if(t.dataset.tab==='lines')loadProbes();
+  };});
+  /* 运维动作 */
+  document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=async function(){
+    var act=this.dataset.act;
+    if(act==='overview'){loadOverview();loadProbes();toast('已刷新总览');return;}
+    this.disabled=true;
+    try{
+      var r=await fetch('/api/ops/action',{method:'POST',headers:hdr(),body:JSON.stringify({action:act})});var j=await r.json();
+      toast(j.ok?('动作完成：'+act):(j.error||'执行失败'));
+      loadOverview();loadProbes();
+    }catch(e){toast('网络错误');}this.disabled=false;
+  };});
+  /* 加密便签 */
+  $('pasteBtn').onclick=async function(){
+    var t=$('pasteText').value.trim();if(!t){toast('请先输入内容');return;}
+    this.disabled=true;
+    try{
+      var r=await fetch('/api/paste',{method:'POST',headers:hdr(),body:JSON.stringify({text:t,ttl:Number($('pasteTtl').value),burn:$('pasteBurn').checked})});
+      var j=await r.json();var box=$('pasteResult');box.classList.add('on');
+      if(j.ok){var full=location.origin+j.url;box.innerHTML='已加密保存 · '+esc(j.ttl)+' 秒后过期'+(j.burn?' · 阅后即焚':'')+'<br><code id="pasteLink">'+esc(full)+'</code>（点击复制）';
+        $('pasteLink').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(full);toast('链接已复制');};
+        $('pasteText').value='';
+      }else box.textContent='保存失败：'+(j.error||r.status);
+    }catch(e){toast('网络错误');}this.disabled=false;
+  };
+  /* OAuth 回跳带 token 时先落盘 */
+  var m=location.search.match(/[?&]token=([^&]+)/);
+  if(m){setTok(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname);}
+  loadStatus();loadProbes();loadSession();
+  setInterval(loadStatus,30000);setInterval(loadProbes,60000);
+})();
+</script>
+</body>
+</html>
