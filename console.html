@@ -40,6 +40,7 @@ nav a:hover{color:var(--accent)}
 .card{padding:20px 22px}
 .card h2{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px}
 .card h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}
+.ico{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}.ico.blue{background:#60a5fa}.ico.green{background:#4ade80}.ico.amber{background:#fbbf24}.ico.violet{background:#a78bfa}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .k{color:var(--muted);font-size:13px}
@@ -124,22 +125,22 @@ td .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
 
     <div class="grid">
       <section class="glass card" style="grid-column:1/-1">
-        <h2>🔧 运行不了的问题（全仓开放 Issue）<small id="issueCount"></small></h2>
+        <h2><i class="ico blue"></i>运行不了的问题（全仓开放 Issue）<small id="issueCount"></small></h2>
         <div id="issues"></div>
       </section>
 
       <section class="glass card">
-        <h2>🟢 服务红绿灯<small>一键看是否在线</small></h2>
+        <h2><i class="ico green"></i>服务红绿灯<small>一键看是否在线</small></h2>
         <div id="services"></div>
       </section>
 
       <section class="glass card">
-        <h2>📊 服务器水位<small>2 核 / 896 MiB</small></h2>
+        <h2><i class="ico blue"></i>服务器水位<small>2 核 / 896 MiB</small></h2>
         <div id="sys"></div>
       </section>
 
       <section class="glass card">
-        <h2>⚡ 一键运维<small>全部写入审计日志</small></h2>
+        <h2><i class="ico amber"></i>一键运维<small>全部写入审计日志</small></h2>
         <div class="actions">
           <button data-act="probe">刷新线路探针</button>
           <button data-act="ai.ping">AI 心跳检测</button>
@@ -151,17 +152,17 @@ td .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
       </section>
 
       <section class="glass card">
-        <h2>🎁 每日额度与内容<small>Redis 实时</small></h2>
+        <h2><i class="ico violet"></i>每日额度与内容<small>Redis 实时</small></h2>
         <div id="quota"></div>
       </section>
 
       <section class="glass card">
-        <h2>📦 仓库与发版<small id="repoCount"></small></h2>
+        <h2><i class="ico blue"></i>仓库与发版<small id="repoCount"></small></h2>
         <div style="max-height:340px;overflow:auto"><table id="repos"></table></div>
       </section>
 
       <section class="glass card" style="grid-column:1/-1">
-        <h2>🧾 最近运维审计<small>谁在什么时候做了什么</small></h2>
+        <h2><i class="ico green"></i>最近运维审计<small>谁在什么时候做了什么</small></h2>
         <div id="audit"></div>
       </section>
     </div>
@@ -212,7 +213,7 @@ function render(d){
   var s=d.sys||{};var mem=s.memMiB||{},sw=s.swapMiB||{},dk=s.diskGiB||{},ld=s.load1_5_15||[];
   document.getElementById('sys').innerHTML=
     metric('内存',mem.total-(mem.available||0),mem.total||0,'MiB')+
-    metric('系统盘',(dk.total||0)-(dk.free||0),dk.total||0,'GiB')+
+    metric('系统盘',+((dk.total||0)-(dk.free||0)).toFixed(1),dk.total||0,'GiB')+
     row('CPU 负载 1/5/15 分钟',esc(ld.join(' / ')||'—')+' · '+esc(s.cpuCores||2)+' 核')+
     row('Swap 空闲',esc(sw.free||0)+' / '+esc(sw.total||0)+' MiB');
 
@@ -221,7 +222,7 @@ function render(d){
   document.getElementById('issues').innerHTML=iss.length?iss.map(function(x){
     return '<div class="issue"><div class="t"><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.key)+' · '+esc(x.title)+' ↗</a></div>'+
       '<div class="r">'+esc(x.rootCause)+'</div><div class="meta">提出于 '+esc((x.createdAt||'').slice(0,10))+'</div></div>';
-  }).join(''):'<div class="empty">✅ 全仓 0 条开放 Issue，所有「运行不了」的问题均已定位并收口。</div>';
+  }).join(''):'<div class="empty">全仓 0 条开放 Issue，所有「运行不了」的问题均已定位并收口。</div>';
 
   var q=d.quota||{};
   document.getElementById('quota').innerHTML=
@@ -262,7 +263,7 @@ document.addEventListener('click',function(e){
     .then(function(d){
       b.disabled=false;
       if(!d.ok){document.getElementById('actResult').textContent='失败：'+esc(d.error||'unknown');toast('运维动作失败');return;}
-      document.getElementById('actResult').textContent='✅ '+act+' 已完成 · '+JSON.stringify(d.result||{});
+      document.getElementById('actResult').textContent='完成：'+act+' 已完成 · '+JSON.stringify(d.result||{});
       toast(act+' 完成');if(act==='health.refresh'||act==='cache.clear')load();
     }).catch(function(err){b.disabled=false;document.getElementById('actResult').textContent='异常：'+err.message;});
 });

@@ -1,33 +1,33 @@
 {
-  "generatedAt": "2026-12-26T12:24:55.943473+00:00",
+  "generatedAt": "2026-12-26T12:34:27.306012+00:00",
   "source": "GitHub API (codecloud-dev)",
   "repos": [
     {
       "name": "moxsh-terminal",
       "note": "旗舰终端 APK，自研 Bootstrap + MFP 插件总线",
-      "openIssueCount": 1,
+      "openIssueCount": 0,
       "latestRelease": "v1.3.0.0100",
       "releaseUrl": "https://github.com/codecloud-dev/moxsh-terminal/releases/tag/v1.3.0.0100",
       "recentCi": [
         {
+          "name": "Build moxsh APK",
+          "conclusion": "success",
+          "id": 51947526540
+        },
+        {
+          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
+          "conclusion": "failure",
+          "id": 51947526523
+        },
+        {
+          "name": "secret-scan",
+          "conclusion": "success",
+          "id": 51947526517
+        },
+        {
           "name": "secret-scan",
           "conclusion": "success",
           "id": 51947300231
-        },
-        {
-          "name": "Build moxsh APK",
-          "conclusion": "failure",
-          "id": 51947300164
-        },
-        {
-          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
-          "conclusion": "",
-          "id": 51947300127
-        },
-        {
-          "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
-          "conclusion": "failure",
-          "id": 51908337553
         }
       ]
     },
@@ -302,22 +302,22 @@
         {
           "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
           "conclusion": "failure",
-          "id": 51908106225
-        },
-        {
-          "name": "Deploy to Cloudflare Pages",
-          "conclusion": "success",
-          "id": 51904753042
+          "id": 51948209126
         },
         {
           "name": "secret-scan",
           "conclusion": "success",
-          "id": 51899708836
+          "id": 51948209121
+        },
+        {
+          "name": "Deploy to Cloudflare Pages",
+          "conclusion": "success",
+          "id": 51948209083
         },
         {
           "name": "镜像到 Gitee（单向，GitHub 为唯一主源）",
           "conclusion": "failure",
-          "id": 51899708825
+          "id": 51908106225
         }
       ]
     },
@@ -330,15 +330,5 @@
       "recentCi": []
     }
   ],
-  "openIssues": [
-    {
-      "key": "moxsh-terminal#124",
-      "repo": "moxsh-terminal",
-      "number": 124,
-      "title": "CI 构建失败 a748de7 · run 51947300164",
-      "url": "https://github.com/codecloud-dev/moxsh-terminal/issues/124",
-      "createdAt": "2026-12-26T12:24:40Z",
-      "rootCause": "尚未归档根因说明，需人工核对 Actions / 复现日志。"
-    }
-  ]
+  "openIssues": []
 }
