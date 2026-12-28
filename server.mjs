@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.MOX_SITE_ROOT || '/www/wwwroot/mox-site';
@@ -37,6 +38,13 @@ function loadEnv() {
   return env;
 }
 const ENV = loadEnv();
+
+// ── 私有运维与身份配置（全部来自本地 .env，不进公开仓库）─────────────────
+const STATUS_TOKEN = ENV.MOX_STATUS_TOKEN || '';
+const ADMIN_EMAIL = String(ENV.MOX_ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = ENV.MOX_ADMIN_PASSWORD || '';
+const GRANT_PUBKEY_PEM = ENV.MOX_GRANT_PUBKEY || ''; // Ed25519 SPKI PEM（base64 单行亦可）
+const ACCOUNT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '.local-accounts.json');
 
 // ── Redis 可选加速层（纯 RESP/TCP，零 npm 依赖；不可用时自动回退内存）──────
 const REDIS_HOST = ENV.MOX_REDIS_HOST || '127.0.0.1';
@@ -411,9 +419,199 @@ async function verifyHuman(req, body) {
   }
   return 'missing_captcha';
 }
+// ── 邮箱账号、验证码与会话（Redis 主存，本地私有文件回退）─────────────────
+const memoryAccounts = new Map();
+const memorySessions = new Map();
+const memoryMailCodes = new Map();
+const memoryGrants = new Map();
+const SESSION_TTL = 86400 * 30;
+
+function loadLocalAccounts() {
+  try { const j = JSON.parse(fs.readFileSync(ACCOUNT_FILE, 'utf8')); return j && typeof j === 'object' ? j : {}; }
+  catch { return {}; }
+}
+function saveLocalAccounts(obj) {
+  try { fs.writeFileSync(ACCOUNT_FILE, JSON.stringify(obj, null, 2), { mode: 0o600 }); return true; }
+  catch { return false; }
+}
+function derivePassword(pw, saltB64) {
+  const salt = saltB64 ? Buffer.from(saltB64, 'base64') : crypto.randomBytes(16);
+  const iterations = 200000;
+  const hash = crypto.pbkdf2Sync(String(pw), salt, iterations, 32, 'sha256').toString('base64');
+  return { salt: salt.toString('base64'), hash, iterations };
+}
+function verifyAccountPassword(acc, pw) {
+  if (!acc || typeof acc.hash !== 'string' || typeof acc.salt !== 'string') return false;
+  try {
+    const got = crypto.pbkdf2Sync(String(pw), Buffer.from(acc.salt, 'base64'), Number(acc.iterations || 200000), 32, 'sha256');
+    const want = Buffer.from(acc.hash, 'base64');
+    return got.length === want.length && crypto.timingSafeEqual(got, want);
+  } catch { return false; }
+}
+async function getAccount(email) {
+  const k = 'mox:acct:' + email;
+  try { const s = await redisCmd('GET', k); if (s) return JSON.parse(s); } catch {}
+  if (memoryAccounts.has(k)) return memoryAccounts.get(k);
+  return loadLocalAccounts()[email] || null;
+}
+async function putAccount(email, acc) {
+  const k = 'mox:acct:' + email;
+  memoryAccounts.set(k, acc);
+  try { await redisCmd('SET', k, JSON.stringify(acc)); } catch {}
+  const local = loadLocalAccounts(); local[email] = acc;
+  saveLocalAccounts(local);
+}
+async function ensureAdminAccount() {
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) return;
+  const existing = await getAccount(ADMIN_EMAIL);
+  if (existing && existing.role === 'admin' && verifyAccountPassword(existing, ADMIN_PASSWORD)) return;
+  const { salt, hash, iterations } = derivePassword(ADMIN_PASSWORD);
+  await putAccount(ADMIN_EMAIL, {
+    email: ADMIN_EMAIL, salt, hash, iterations,
+    role: 'admin', name: 'MoX 管理员', createdAt: Date.now(),
+  });
+}
+async function createSession(email, role) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const rec = { email, role, name: role === 'admin' ? 'MoX 管理员' : email.split('@')[0], createdAt: Date.now() };
+  memorySessions.set(token, rec);
+  try { await redisCmd('SET', 'mox:sess:' + token, JSON.stringify(rec), 'EX', String(SESSION_TTL)); } catch {}
+  return token;
+}
+async function getSession(token) {
+  if (!token || typeof token !== 'string' || token.length > 128) return null;
+  const k = 'mox:sess:' + token;
+  try { const s = await redisCmd('GET', k); if (s) return JSON.parse(s); } catch {}
+  return memorySessions.get(token) || null;
+}
+async function destroySession(token) {
+  memorySessions.delete(token);
+  try { await redisCmd('DEL', 'mox:sess:' + token); } catch {}
+}
+
+// 最小 SMTP over TLS（465）发信，零 npm 依赖；凭据只从本地 .env 读取
+function smtpSendMail(to, subject, text) {
+  return new Promise((resolve, reject) => {
+    const host = ENV.SMTP_HOST, port = Number(ENV.SMTP_PORT || 465);
+    const user = ENV.SMTP_USER, pass = ENV.SMTP_PASS, from = ENV.SMTP_FROM || user;
+    if (!host || !user || !pass) return reject(new Error('smtp_not_configured'));
+    const sock = tls.connect({ host, port, servername: host });
+    const CRLF = '\r\n';
+    let stage = 'greeting', buf = '', settled = false;
+    const timer = setTimeout(() => done(new Error('smtp_timeout')), 15000);
+    const done = (err) => {
+      if (settled) return; settled = true; clearTimeout(timer);
+      try { sock.destroy(); } catch {}
+      err ? reject(err) : resolve();
+    };
+    const send = (line) => sock.write(line + CRLF);
+    const body = [
+      'From: ' + from, 'To: ' + to, 'Subject: ' + String(subject).replace(/[\r\n]/g, ''),
+      'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', '', text, '.',
+    ].join(CRLF);
+    sock.on('error', done);
+    sock.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      let idx;
+      while (!settled && (idx = buf.indexOf(CRLF)) >= 0) {
+        const line = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        if (stage === 'greeting') {
+          if (!line.startsWith('220')) return done(new Error('smtp_greeting_failed'));
+          stage = 'ehlo'; send('EHLO mox-edge');
+        } else if (stage === 'ehlo') {
+          // EHLO 多行能力列表：只有最后一行是 "250 "（无连字符）才结束
+          if (!line.startsWith('250')) return done(new Error('smtp_ehlo_failed'));
+          if (line.startsWith('250-')) continue;
+          stage = 'mail_from';
+          send('AUTH PLAIN ' + Buffer.from('\0' + user + '\0' + pass).toString('base64'));
+        } else if (stage === 'mail_from') {
+          if (!line.startsWith('235')) return done(new Error('smtp_auth_failed'));
+          stage = 'rcpt_to'; send('MAIL FROM:<' + from + '>');
+        } else if (stage === 'rcpt_to') {
+          if (!line.startsWith('250')) return done(new Error('smtp_mail_from_failed'));
+          stage = 'data_cmd'; send('RCPT TO:<' + to + '>');
+        } else if (stage === 'data_cmd') {
+          if (!line.startsWith('250')) return done(new Error('smtp_rcpt_failed'));
+          stage = 'sending'; send('DATA');
+        } else if (stage === 'sending') {
+          if (!line.startsWith('354')) return done(new Error('smtp_data_failed'));
+          stage = 'quit'; send(body);
+        } else if (stage === 'quit') {
+          if (!line.startsWith('250')) return done(new Error('smtp_send_failed'));
+          send('QUIT'); done(null); return;
+        }
+      }
+    });
+  });
+}
+
+function mailCodeKey(email, purpose) { return `mox:mailcode:${purpose}:${email}`; }
+async function readMailCode(key) {
+  try { const s = await redisCmd('GET', key); if (s) return JSON.parse(s); } catch {}
+  return memoryMailCodes.get(key) || null;
+}
+async function writeMailCode(key, rec, ttl = 600) {
+  memoryMailCodes.set(key, rec);
+  try { await redisCmd('SET', key, JSON.stringify(rec), 'EX', String(ttl)); } catch {}
+}
+async function issueMailCode(email, purpose) {
+  const key = mailCodeKey(email, purpose);
+  const old = await readMailCode(key);
+  const now = Date.now();
+  if (old && now < (old.cooldownUntil || 0)) return { ok: false, cooldownSec: Math.ceil((old.cooldownUntil - now) / 1000) };
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const rec = {
+    hash: crypto.createHash('sha256').update(code).digest('hex'),
+    expiresAt: now + 5 * 60 * 1000, attempts: 0, cooldownUntil: now + 60 * 1000,
+  };
+  await writeMailCode(key, rec);
+  await smtpSendMail(email, 'MoX 邮箱验证码', `你的 MoX ${purpose === 'register' ? '注册' : '登录'}验证码：${code}\n5 分钟内有效，一次性使用。若非本人操作请忽略。`);
+  return { ok: true };
+}
+async function verifyMailCode(email, purpose, code) {
+  const key = mailCodeKey(email, purpose);
+  const rec = await readMailCode(key);
+  const now = Date.now();
+  if (!rec || rec.expiresAt < now || rec.attempts >= 5) return false;
+  const got = crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
+  if (!safeEqual(got, rec.hash)) {
+    rec.attempts++;
+    await writeMailCode(key, rec, Math.max(1, Math.ceil((rec.expiresAt - now) / 1000)));
+    return false;
+  }
+  memoryMailCodes.delete(key);
+  try { await redisCmd('DEL', key); } catch {}
+  return true;
+}
+
+// ── 授权闭环：订单号 + Ed25519 签名收据 + 幂等键 ──────────────────────────
+let grantPublicKey = null;
+function getGrantPublicKey() {
+  if (grantPublicKey) return grantPublicKey;
+  if (!GRANT_PUBKEY_PEM) return null;
+  try {
+    const pem = GRANT_PUBKEY_PEM.includes('-----BEGIN') ? GRANT_PUBKEY_PEM :
+      '-----BEGIN PUBLIC KEY-----\n' + GRANT_PUBKEY_PEM.match(/.{1,64}/g).join('\n') + '\n-----END PUBLIC KEY-----';
+    grantPublicKey = crypto.createPublicKey(pem);
+    return grantPublicKey;
+  } catch { return null; }
+}
+
 // 登录态解析：与官网 app.js 的 Authorization: Bearer <mox_token> / HttpOnly Cookie 同源。
 // 返回 user 对象与 admin_path（仅 /me 下发），供 AI 每日额度与运维接口使用。
 async function fetchMe(req) {
+  // 本地邮箱会话优先（Bearer token 或 Cookie mox_sid），不依赖第三方登录
+  const auth = String(req.headers.authorization || '');
+  const bearer = auth.replace(/^Bearer\s+/i, '').trim();
+  const cookieSid = String(req.headers.cookie || '').match(/(?:^|;\s*)mox_sid=([^;]+)/)?.[1] || '';
+  const local = await getSession(bearer || cookieSid);
+  if (local) {
+    return {
+      authed: true,
+      user: { id: local.email, email: local.email, name: local.name, role: local.role, is_admin: local.role === 'admin' },
+      adminPath: local.role === 'admin' ? '/console' : '',
+    };
+  }
   const h = {};
   if (req.headers.authorization) h.authorization = req.headers.authorization;
   if (req.headers.cookie) h.cookie = req.headers.cookie;
@@ -438,7 +636,8 @@ function userKey(u) {
 function isOpsUser(me) {
   if (!me || !me.authed || !me.user) return false;
   const u = me.user;
-  return !!me.adminPath || u.role === 'admin' || u.is_admin === true || u.admin === true;
+  return !!me.adminPath || u.role === 'admin' || u.is_admin === true || u.admin === true ||
+    (ADMIN_EMAIL && String(u.email || '').toLowerCase() === ADMIN_EMAIL);
 }
 
 // ── 每日免费额度（Redis 原子计数，宕机自动回退内存）──────────────────────
@@ -466,7 +665,8 @@ async function getQuota(uid, ops) {
   const limit = base + bonus;
   return { limit, base, bonus, used, remaining: Math.max(0, limit - used), day, resetAt: resetAtIso(), key, store: 'redis' };
 }
-async function consumeQuota(q) {
+// 预扣：请求上游前原子占位，超限立即回滚；失败由 rollbackQuota 归还。
+async function reserveQuota(q) {
   let n;
   try {
     n = Number(await redisCmd('INCR', q.key));
@@ -484,6 +684,16 @@ async function consumeQuota(q) {
   q.used = n;
   q.remaining = Math.max(0, q.limit - n);
   return true;
+}
+async function rollbackQuota(q) {
+  try {
+    await redisCmd('DECR', q.key);
+  } catch {
+    const n = Number(memoryQuota.get(q.key) || 0) - 1;
+    memoryQuota.set(q.key, Math.max(0, n));
+  }
+  q.used = Math.max(0, q.used - 1);
+  q.remaining = Math.min(q.limit, q.remaining + 1);
 }
 
 // ── 运维审计日志（Redis List，保留最近 50 条）───────────────────────────
@@ -915,6 +1125,11 @@ async function handle(req, bodyBuf) {
 
   // 3) 动态 API 路由（优先于静态）
   if (pathname === '/_edge_status' && method === 'GET') {
+    const gotToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    if (!STATUS_TOKEN || !gotToken || !safeEqual(gotToken, STATUS_TOKEN)) {
+      return json(401, { ok: false, error: 'status_token_required' },
+        { 'cache-control': 'no-store', 'www-authenticate': 'Bearer realm="mox-edge"' });
+    }
     let ai = { ok: false, model: AI_MODEL };
     try {
       const r = await fetch(AI_UPSTREAM + '/api/version', { signal: AbortSignal.timeout(1500) });
@@ -1011,8 +1226,11 @@ async function handle(req, bodyBuf) {
     if (rl.limited) return rateHeaders(json(429, { ok: false, error: 'too_many_requests' }, corsHeaders(req.headers.origin)), rl, AI_MINUTE_LIMIT);
     let body;
     try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    if (Array.isArray(body.messages) && body.messages.some(m => m && m.role === 'system')) {
+      return json(400, { ok: false, error: 'system_role_forbidden', hint: '系统提示词只能由服务端注入' }, corsHeaders(req.headers.origin));
+    }
     const messages = Array.isArray(body.messages) ? body.messages
-      .filter(m => m && ['user', 'assistant', 'system'].includes(m.role) && typeof m.content === 'string')
+      .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
       .slice(-8).map(m => ({ role: m.role, content: m.content.slice(0, 2000) })) : [];
     if (!messages.length) return json(400, { error: 'empty_messages' });
     // 运维副驾：仅管理员注入实时系统摘要与运维人设；普通登录用户为官网体验助手。
@@ -1046,6 +1264,10 @@ async function handle(req, bodyBuf) {
         temperature: typeof body.temperature === 'number' ? Math.min(2, Math.max(0, body.temperature)) : 0.7,
       },
     };
+    if (!await reserveQuota(q)) {
+      return json(429, { ok: false, error: 'quota_exceeded', quota: { limit: q.limit, used: q.used, remaining: 0, resetAt: q.resetAt } },
+        { ...corsHeaders(req.headers.origin), 'x-ai-quota-remaining': '0' });
+    }
     try {
       const up = await fetch(AI_UPSTREAM + '/api/chat', {
         method: 'POST',
@@ -1056,8 +1278,10 @@ async function handle(req, bodyBuf) {
       const txt = await up.text();
       let parsed;
       try { parsed = JSON.parse(txt); } catch { parsed = { raw: txt.slice(0, 1000) }; }
-      if (!up.ok) return json(up.status, { ok: false, error: 'ai_upstream_error', detail: String(parsed.error || '').slice(0, 200) }, corsHeaders(req.headers.origin));
-      await consumeQuota(q);
+      if (!up.ok) {
+        await rollbackQuota(q);
+        return json(up.status, { ok: false, error: 'ai_upstream_error', detail: String(parsed.error || '').slice(0, 200) }, corsHeaders(req.headers.origin));
+      }
       if (ops) await auditLog(uid, 'ops.ai_chat', (messages.at(-1)?.content || '').slice(0, 120));
       const out = json(200, {
         ok: true,
@@ -1071,6 +1295,7 @@ async function handle(req, bodyBuf) {
       }, { ...corsHeaders(req.headers.origin), 'x-ai-quota-remaining': String(q.remaining) });
       return rateHeaders(out, rl, AI_MINUTE_LIMIT);
     } catch (e) {
+      await rollbackQuota(q);
       return rateHeaders(json(503, { ok: false, error: 'ai_unavailable', detail: String(e.message || e) },
         corsHeaders(req.headers.origin)), rl, AI_MINUTE_LIMIT);
     }
@@ -1306,6 +1531,120 @@ async function handle(req, bodyBuf) {
     }
     return json(404, { error: 'not_found' });
   }
+  // ── 邮箱注册 / 登录（服务器自有发信，不依赖第三方 OAuth）───────────────
+  if (pathname === '/api/auth/email/code' && method === 'POST') {
+    const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+    let body;
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    const email = String(body.email || '').trim().toLowerCase();
+    const purpose = body.purpose === 'register' ? 'register' : 'login';
+    if (!EMAIL_RE.test(email)) return json(400, { error: 'bad_email' });
+    try {
+      const r = await issueMailCode(email, purpose);
+      if (!r.ok) return json(429, { error: 'resend_cooldown', cooldownSec: r.cooldownSec });
+      return json(200, { ok: true, purpose, ttlSec: 300 }, corsHeaders(req.headers.origin));
+    } catch (e) {
+      return json(503, { ok: false, error: 'email_not_configured', detail: String(e.message || e) }, corsHeaders(req.headers.origin));
+    }
+  }
+  if (pathname === '/api/auth/email/register' && method === 'POST') {
+    const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+    let body;
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    if (!EMAIL_RE.test(email)) return json(400, { error: 'bad_email' });
+    if (password.length < 8 || password.length > 128) return json(400, { error: 'weak_password' });
+    if (!await verifyMailCode(email, 'register', body.code)) return json(400, { error: 'invalid_code' });
+    if (await getAccount(email)) return json(409, { error: 'email_exists' });
+    const { salt, hash, iterations } = derivePassword(password);
+    await putAccount(email, { email, salt, hash, iterations, role: 'user', name: email.split('@')[0], createdAt: Date.now() });
+    const token = await createSession(email, 'user');
+    await auditLog(email, 'auth.email_register', '');
+    return json(200, { ok: true, token, user: { email, name: email.split('@')[0], role: 'user' } }, corsHeaders(req.headers.origin));
+  }
+  if (pathname === '/api/auth/email/login' || pathname === '/api/auth/password') {
+    if (method !== 'POST') return json(405, { error: 'method_not_allowed' });
+    let body;
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    const email = String(body.email || body.account || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const acc = await getAccount(email);
+    if (!acc || !verifyAccountPassword(acc, password)) return json(401, { ok: false, error: 'invalid_credentials' });
+    const token = await createSession(email, acc.role || 'user');
+    await auditLog(email, 'auth.email_login', '');
+    return json(200, {
+      ok: true, token,
+      user: { email, name: acc.name || email.split('@')[0], role: acc.role || 'user' },
+      adminPath: acc.role === 'admin' ? '/console' : '',
+    }, corsHeaders(req.headers.origin));
+  }
+  if (pathname === '/api/auth/me' && method === 'GET') {
+    const me = await fetchMe(req);
+    return json(me.authed ? 200 : 401, me.authed ? { ok: true, user: me.user, adminPath: me.adminPath } : { ok: false, error: 'unauthorized' },
+      { 'cache-control': 'no-store', ...corsHeaders(req.headers.origin) });
+  }
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    const auth = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    await destroySession(auth);
+    return json(200, { ok: true }, corsHeaders(req.headers.origin));
+  }
+
+  // ── 授权闭环：订单号 + Ed25519 签名收据 + 幂等键（可重放不出错）─────────
+  if (pathname === '/api/entitlement/grant' && method === 'POST') {
+    let body;
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch { return json(400, { error: 'invalid_json' }); }
+    const { order_no, receipt, idempotency_key, device_token } = body;
+    const pub = getGrantPublicKey();
+    if (!pub) return json(503, { ok: false, error: 'grant_pubkey_not_configured' });
+    if (!order_no || !receipt || !idempotency_key || !device_token) return json(400, { error: 'missing_fields' });
+    const parts = String(receipt).split('.');
+    if (parts.length !== 2) return json(400, { error: 'invalid_receipt' });
+    let payload;
+    try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); }
+    catch { return json(400, { error: 'invalid_receipt' }); }
+    let valid = false;
+    try { valid = crypto.verify(null, Buffer.from(parts[0], 'utf8'), pub, Buffer.from(parts[1], 'base64url')); }
+    catch { valid = false; }
+    if (!valid) return json(400, { ok: false, error: 'receipt_signature_invalid' });
+    if (String(payload.order_no) !== String(order_no) || String(payload.device_token) !== String(device_token)) {
+      return json(400, { ok: false, error: 'receipt_mismatch' });
+    }
+    const idemHash = crypto.createHash('sha256').update(String(idempotency_key)).digest('hex');
+    const idemKey = 'mox:grant:idem:' + idemHash;
+    let existing = null;
+    try { const s = await redisCmd('GET', idemKey); if (s) existing = JSON.parse(s); }
+    catch { if (memoryGrants.has(idemKey)) existing = memoryGrants.get(idemKey); }
+    if (existing) return json(200, { ok: true, idempotent: true, entitlement: existing }, corsHeaders(req.headers.origin));
+    const ent = {
+      order_no: String(order_no).slice(0, 120),
+      device_token: String(device_token).slice(0, 120),
+      tier: String(payload.tier || 'pro').slice(0, 40),
+      exp: Number(payload.exp || 0),
+      grantedAt: new Date().toISOString(),
+      idempotency_key: idemHash,
+    };
+    let claimed = false;
+    try { claimed = (await redisCmd('SET', idemKey, JSON.stringify(ent), 'NX', 'EX', String(86400 * 7))) === 'OK'; }
+    catch { claimed = !memoryGrants.has(idemKey); memoryGrants.set(idemKey, ent); }
+    if (!claimed) {
+      try { const s = await redisCmd('GET', idemKey); if (s) existing = JSON.parse(s); } catch {}
+      return json(200, { ok: true, idempotent: true, entitlement: existing || ent }, corsHeaders(req.headers.origin));
+    }
+    try { await redisCmd('SET', 'mox:entitlement:' + ent.device_token, JSON.stringify(ent)); }
+    catch { memoryGrants.set('mox:entitlement:' + ent.device_token, ent); }
+    await auditLog('grant', 'entitlement.grant', `${ent.order_no} → ${ent.tier}`);
+    return json(200, { ok: true, idempotent: false, entitlement: ent }, corsHeaders(req.headers.origin));
+  }
+  if (pathname === '/api/entitlement' && method === 'GET') {
+    const device = String(u.searchParams.get('device_token') || '').replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 120);
+    if (!device) return json(400, { error: 'missing_device_token' });
+    let ent = null;
+    try { const s = await redisCmd('GET', 'mox:entitlement:' + device); if (s) ent = JSON.parse(s); }
+    catch { ent = memoryGrants.get('mox:entitlement:' + device) || null; }
+    return json(200, { ok: true, entitlement: ent }, { 'cache-control': 'no-store', ...corsHeaders(req.headers.origin) });
+  }
+
   // ── 管理员统一控制台（全站状态 + 全仓 Issue 根因 + 一键运维）───────────
   if (pathname === '/api/console/overview' && method === 'GET') {
     const me = await fetchMe(req);
@@ -1501,7 +1840,9 @@ const server = http.createServer(async (req, res) => {
     }
   }
 });
+ensureAdminAccount().catch((e) => console.error('[mox-edge] admin account init failed:', e.message));
 server.listen(PORT, HOST, () => {
   console.log(`[mox-edge] listening http://${HOST}:${PORT} root=${ROOT}`);
   console.log(`[mox-edge] upstreams=${upstreamCandidates().join(',')}`);
+  console.log(`[mox-edge] status_auth=${STATUS_TOKEN ? 'bearer' : 'disabled'} email_auth=${ADMIN_EMAIL ? 'enabled' : 'disabled'}`);
 });
