@@ -192,14 +192,21 @@ function loadQuota(){
     document.getElementById('quotaV').innerHTML='--<small>/ '+lim+'</small>';
   }).catch(function(){});
   fetch('/api/wall',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();});
-  fetch(LOGIN_API+'/me',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});}).then(function(x){
-    if(!x.ok||!x.d||!x.d.user)return;
-    setWho('已登录 · '+(x.d.user.username||x.d.user.email||'MoX 用户'),true);
-    return fetch('/api/wall/quota',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(function(q){
-      if(!q.ok)return;
-      document.getElementById('quotaV').innerHTML=q.remaining+'<small>/ '+q.limit+'</small>';
-      document.getElementById('quotaBar').style.width=Math.round((q.remaining/q.limit)*100)+'%';
-      document.getElementById('quotaSub').textContent='今日已用 '+q.used+' 条 · '+q.day;
+  function applyQuota(q){
+    if(!q.ok)return;
+    document.getElementById('quotaV').innerHTML=q.remaining+'<small>/ '+q.limit+'</small>';
+    document.getElementById('quotaBar').style.width=Math.round((q.remaining/q.limit)*100)+'%';
+    document.getElementById('quotaSub').textContent='今日已用 '+q.used+' 条 · '+q.day;
+  }
+  fetch('/api/auth/me',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});}).then(function(x){
+    if(x.ok&&x.d&&x.d.user){
+      setWho('已登录 · '+(x.d.user.name||x.d.user.email||'MoX 用户'),true);
+      return fetch('/api/wall/quota',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(applyQuota);
+    }
+    return fetch(LOGIN_API+'/me',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});}).then(function(y){
+      if(!y.ok||!y.d||!y.d.user)return;
+      setWho('已登录 · '+(y.d.user.username||y.d.user.email||'MoX 用户'),true);
+      return fetch('/api/wall/quota',{headers:hdr(),cache:'no-store'}).then(function(r){return r.json();}).then(applyQuota);
     });
   }).catch(function(){setWho('登录态检测失败',false);});
 }
@@ -227,7 +234,28 @@ if(tok()){
 }else{
   setWho('未登录 · 登录后可发布',false);
   var c=document.querySelector('.composer');
-  if(c){var l=document.createElement('div');l.className='lock';l.innerHTML='<h3>登录解锁每日免费 10 条</h3><p>使用 MoX 账号登录后，即可发布共创卡片、签到加额并体验 AI 工作台。</p><a class="pill primary" href="/">前往官网登录 →</a>';c.parentNode.insertBefore(l,c.nextSibling);c.style.display='none';}
+  if(c){
+    var l=document.createElement('div');l.className='lock';
+    l.innerHTML='<h3>登录解锁每日免费 10 条</h3><p>邮箱登录后即可发布共创卡片，与 AI 工作台、控制台共用同一账号。</p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px">'+
+      '<input id="wEmail" type="email" placeholder="邮箱地址" style="padding:9px 12px;border-radius:10px;border:1px solid var(--stroke);background:var(--glass-2);color:var(--text);font-size:13px;min-width:170px">'+
+      '<input id="wPass" type="password" placeholder="密码" style="padding:9px 12px;border-radius:10px;border:1px solid var(--stroke);background:var(--glass-2);color:var(--text);font-size:13px;min-width:130px">'+
+      '<button type="button" class="pill primary" id="wLogin">邮箱登录</button></div>'+
+      '<p id="wHint" style="font-size:11px;color:var(--dim);margin:0 0 10px"></p>'+
+      '<a class="pill" href="/ai">注册新账号 / 其他登录方式 →</a>';
+    c.parentNode.insertBefore(l,c.nextSibling);c.style.display='none';
+    document.getElementById('wLogin').onclick=function(){
+      var e=document.getElementById('wEmail').value.trim(),p=document.getElementById('wPass').value,h=document.getElementById('wHint');
+      if(!e||!p){h.textContent='请填写邮箱和密码';return;}
+      this.disabled=true;h.textContent='登录中…';
+      fetch('/api/auth/email/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})})
+        .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+        .then(function(x){if(!x.ok||!x.d.token){h.textContent=(x.d.error==='invalid_credentials'?'邮箱或密码错误':(x.d.error||'登录失败'));document.getElementById('wLogin').disabled=false;return;}
+          try{localStorage.setItem('mox_token',x.d.token);}catch(err){}
+          location.reload();
+        }).catch(function(){h.textContent='网络错误';document.getElementById('wLogin').disabled=false;});
+    };
+  }
 }
 </script>
 </body>

@@ -1126,7 +1126,13 @@ async function handle(req, bodyBuf) {
   // 3) 动态 API 路由（优先于静态）
   if (pathname === '/_edge_status' && method === 'GET') {
     const gotToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-    if (!STATUS_TOKEN || !gotToken || !safeEqual(gotToken, STATUS_TOKEN)) {
+    const hasLocalCred = !!(gotToken || String(req.headers.cookie || '').includes('mox_sid='));
+    let adminSession = false;
+    if (hasLocalCred) {
+      const me = await fetchMe(req);
+      adminSession = !!(me.authed && me.user && (me.user.role === 'admin' || me.user.is_admin));
+    }
+    if (!adminSession && (!STATUS_TOKEN || !gotToken || !safeEqual(gotToken, STATUS_TOKEN))) {
       return json(401, { ok: false, error: 'status_token_required' },
         { 'cache-control': 'no-store', 'www-authenticate': 'Bearer realm="mox-edge"' });
     }

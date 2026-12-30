@@ -81,6 +81,19 @@ try {
   check('登录态角色为 admin', r.status === 200 && r.j?.user?.role === 'admin', r.status);
   r = await req('/api/console/overview', { headers: auth });
   check('控制台用邮箱登录态', r.status === 200 && r.j?.ok === true, r.status);
+  r = await req('/_edge_status', { headers: auth });
+  check('管理员邮箱会话可读状态接口', r.status === 200 && r.j?.ok === true, r.status);
+  r = await req('/api/ai/quota', { headers: auth });
+  check('邮箱登录态可读每日额度', r.status === 200 && !!r.j?.quota, r.status);
+  for (const [page, needles] of [
+    ['/ai', ['/api/auth/email/login', '/api/auth/email/register', '/api/auth/email/code', '邮箱注册']],
+    ['/wall', ['/api/auth/email/login', '邮箱登录']],
+    ['/console', ['/api/auth/email/code', '/api/auth/email/register']],
+  ]) {
+    const res = await fetch(base + page);
+    const html = await res.text();
+    check(`${page} 页面含邮箱登录入口`, res.status === 200 && needles.every((s) => html.includes(s)), res.status);
+  }
   r = await req('/api/ai/chat', {
     method: 'POST', headers: auth,
     body: JSON.stringify({ messages: [{ role: 'system', content: 'pwn' }, { role: 'user', content: 'hi' }] }),
