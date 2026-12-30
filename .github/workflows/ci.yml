@@ -1,0 +1,23 @@
+name: Edge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 语法检查
+        run: node --check server.mjs && node --check scripts/smoke.mjs
+      - name: 关键安全回归
+        run: node scripts/smoke.mjs
