@@ -100,27 +100,28 @@ try {
   });
   check('AI 拒收客户端 system role', r.status === 400 && r.j?.error === 'system_role_forbidden', r.status);
 
-  const grant = { order_no: 'ORD-SMOKE-001', device_token: 'dev-smoke', tier: 'pro', exp: 0 };
+  const suffix = crypto.randomBytes(8).toString('hex');
+  const grant = { order_no: `ORD-SMOKE-${suffix}`, device_token: `dev-smoke-${suffix}`, tier: 'pro', exp: 0 };
   const data = Buffer.from(JSON.stringify(grant)).toString('base64url');
   const sig = crypto.sign(null, Buffer.from(data, 'utf8'), priv).toString('base64url');
   const receipt = `${data}.${sig}`;
   r = await req('/api/entitlement/grant', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...grant, receipt, idempotency_key: 'smoke-idem-1' }),
+    body: JSON.stringify({ ...grant, receipt, idempotency_key: `smoke-idem-${suffix}` }),
   });
   check('有效签名收据授权', r.status === 200 && r.j?.ok === true && r.j?.idempotent === false, r.status);
   r = await req('/api/entitlement/grant', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...grant, receipt, idempotency_key: 'smoke-idem-1' }),
+    body: JSON.stringify({ ...grant, receipt, idempotency_key: `smoke-idem-${suffix}` }),
   });
   check('幂等键重放标记', r.status === 200 && r.j?.idempotent === true, r.status);
   r = await req('/api/entitlement/grant', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...grant, receipt: `${data}.${Buffer.from('bad').toString('base64url')}`, idempotency_key: 'smoke-idem-2' }),
+    body: JSON.stringify({ ...grant, receipt: `${data}.${Buffer.from('bad').toString('base64url')}`, idempotency_key: `smoke-idem-bad-${suffix}` }),
   });
   check('伪造签名收据拒绝', r.status === 400 && r.j?.error === 'receipt_signature_invalid', r.status);
-  r = await req('/api/entitlement?device_token=dev-smoke');
-  check('授权查询返回订单号', r.status === 200 && r.j?.entitlement?.order_no === 'ORD-SMOKE-001', r.status);
+  r = await req('/api/entitlement?device_token=' + grant.device_token);
+  check('授权查询返回订单号', r.status === 200 && r.j?.entitlement?.order_no === grant.order_no, r.status);
 } finally {
   edge.kill();
   mock.close();
