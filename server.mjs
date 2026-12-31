@@ -805,7 +805,7 @@ async function gatusStatus() {
     const arr = await r.json();
     const endpoints = (Array.isArray(arr) ? arr : []).map(e => {
       const rs = Array.isArray(e.results) ? e.results : [];
-      const last = rs[0] || null;
+      const last = rs.length ? rs.slice().sort((a, b) => Date.parse(a.timestamp || 0) - Date.parse(b.timestamp || 0)).pop() : null;
       const up = e.uptime && typeof e.uptime === 'object' ? e.uptime : null;
       return {
         name: e.name || '',
@@ -814,7 +814,7 @@ async function gatusStatus() {
         durationMs: last ? Math.round((last.duration || 0) / 1e6) : null,
         uptime: up ? { '24h': up['24h'] ?? null, '7d': up['7d'] ?? null } : null,
         avgMs: e.averageResponseTime ? Math.round(e.averageResponseTime / 1e6) : null,
-        history: rs.slice(0, 24).map(x => !!x.success),
+        history: rs.slice().sort((a, b) => Date.parse(a.timestamp || 0) - Date.parse(b.timestamp || 0)).slice(-24).map(x => !!x.success),
       };
     });
     return { ok: true, at: Date.now(), source: 'gatus', endpoints };
